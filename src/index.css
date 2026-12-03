@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme {
+  /* PQPS Digital Ecosystem V1.1 — Emerald Cinematic Edition Color System */
+  --color-deep-forest: #052E20;
+  --color-emerald-pqps: #08452E;
+  --color-jade: #126448;
+  --color-electric-lime: #C5F65C;
+  --color-turquoise: #00B5B9;
+  --color-bright-yellow: #F5F329;
+  --color-amber-pqps: #FFB547;
+  --color-soft-white: #F2F7F3;
+  --color-dark-forest: #071F17;
+  --color-brand-green: #009640;
+  --color-charcoal: #171717;
+
+  /* Timeline Brochure Accents */
+  --color-timeline-magenta: #D91E85;
+  --color-timeline-blue: #2563EB;
+  --color-timeline-orange: #F97316;
+
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-arabic: "Amiri", serif;
+}
+
+:root {
+  --pqps-deep-forest: #052E20;
+  --pqps-emerald: #08452E;
+  --pqps-jade: #126448;
+  --pqps-lime: #C5F65C;
+  --pqps-turquoise: #00B5B9;
+  --pqps-yellow: #F5F329;
+  --pqps-amber: #FFB547;
+  --pqps-soft-white: #F2F7F3;
+  --pqps-dark-forest: #071F17;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--pqps-soft-white);
+    color: #171717;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  /* Modern, strong institutional headings using Plus Jakarta Sans Bold/ExtraBold */
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pqps-lime);
+    outline-offset: 2px;
+  }
+}
+
+/* Reserved selectively for editorial pull quotes & motto reflections */
+.font-editorial {
+  font-family: var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.font-quote {
+  font-family: var(--font-serif);
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * SIGNATURE GEOMETRIC ARCH PATTERN — Inspired directly by the repeated concentric
+ * wave-arches along the lower band of the official PQPS 2027/2028 brochures.
+ * Lightweight seamless SVG, low opacity (5-8%), zero visual interference.
+ */
+.bg-pqps-arches {
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='60' viewBox='0 0 120 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C5F65C' stroke-opacity='0.075' stroke-width='1.15'%3E%3Cpath d='M0 60 A60 60 0 0 1 120 60'/%3E%3Cpath d='M12 60 A48 48 0 0 1 108 60'/%3E%3Cpath d='M24 60 A36 36 0 0 1 96 60'/%3E%3Cpath d='M36 60 A24 24 0 0 1 84 60'/%3E%3Cpath d='M48 60 A12 12 0 0 1 72 60'/%3E%3Cpath d='M-60 60 A60 60 0 0 1 60 60'/%3E%3Cpath d='M60 60 A60 60 0 0 1 180 60'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 60px;
+}
+
+.bg-pqps-arches-subtle {
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='60' viewBox='0 0 120 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23F2F7F3' stroke-opacity='0.055' stroke-width='1.1'%3E%3Cpath d='M0 60 A60 60 0 0 1 120 60'/%3E%3Cpath d='M15 60 A45 45 0 0 1 105 60'/%3E%3Cpath d='M30 60 A30 30 0 0 1 90 60'/%3E%3Cpath d='M45 60 A15 15 0 0 1 75 60'/%3E%3Cpath d='M-60 60 A60 60 0 0 1 60 60'/%3E%3Cpath d='M60 60 A60 60 0 0 1 180 60'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 60px;
+}
+
+.bg-pqps-arches-light {
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='60' viewBox='0 0 120 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2308452E' stroke-opacity='0.05' stroke-width='1.1'%3E%3Cpath d='M0 60 A60 60 0 0 1 120 60'/%3E%3Cpath d='M15 60 A45 45 0 0 1 105 60'/%3E%3Cpath d='M30 60 A30 30 0 0 1 90 60'/%3E%3Cpath d='M45 60 A15 15 0 0 1 75 60'/%3E%3Cpath d='M-60 60 A60 60 0 0 1 60 60'/%3E%3Cpath d='M60 60 A60 60 0 0 1 180 60'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 60px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #171717 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

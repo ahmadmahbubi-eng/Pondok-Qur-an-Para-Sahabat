@@ -1,0 +1,6 @@
+{
+  "name": "Pondok Qur’an Para Sahabat (PQPS)",
+  "description": "Website resmi Pondok Qur’an Para Sahabat (PQPS) Muara Tembesi, Batang Hari, Jambi. Mencintai Allah dan Rasul Sekokoh Para Sahabat. Penerimaan Santri Baru Tahun Pelajaran 2027/2028.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
