@@ -23,6 +23,7 @@ import type {
   GalleryVideo,
   MediaAssetRecord,
 } from '../../../types/cms';
+import { uploadOptimizedMediaFiles } from '../../../utils/mediaUpload';
 
 type AdminFetchFn = <T = unknown>(url: string, init?: RequestInit) => Promise<T>;
 
@@ -139,16 +140,11 @@ export function PhotoGalleryManagerModule({
     if (queuedFiles.length === 0) return;
     setUploading(true);
     try {
-      const formData = new FormData();
-      queuedFiles.forEach((item) => formData.append('files', item.file));
-      const res = await adminFetch<{
-        ok: boolean;
-        assets: MediaAssetRecord[];
-        mediaAssets: MediaAssetRecord[];
-      }>('/api/admin/media/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await uploadOptimizedMediaFiles(
+        adminFetch,
+        queuedFiles.map((item) => item.file),
+        'public'
+      );
 
       let latestPhotos = photos;
       for (let i = 0; i < res.assets.length; i++) {
@@ -1041,16 +1037,7 @@ export function VideoGalleryManagerModule({
     }
     setUploadingMp4(true);
     try {
-      const formData = new FormData();
-      formData.append('files', file);
-      const res = await adminFetch<{
-        ok: boolean;
-        assets: MediaAssetRecord[];
-        mediaAssets: MediaAssetRecord[];
-      }>('/api/admin/media/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      const res = await uploadOptimizedMediaFiles(adminFetch, [file], 'public');
       if (res.assets[0]) {
         setSourceType('mp4');
         setVideoUrl(res.assets[0].url);
@@ -1450,14 +1437,9 @@ export function MediaLibraryModule({
     if (!files || files.length === 0) return;
     setUploading(true);
     try {
-      const formData = new FormData();
-      Array.from(files).forEach((f) => formData.append('files', f));
-      const res = await adminFetch<{ ok: boolean; mediaAssets: MediaAssetRecord[] }>(
-        '/api/admin/media/upload',
-        { method: 'POST', body: formData }
-      );
+      const res = await uploadOptimizedMediaFiles(adminFetch, Array.from(files), 'public');
       onSync(res.mediaAssets);
-      onNotify(`${files.length} berkas berhasil disimpan ke Media Library.`);
+      onNotify(`${res.assets.length} berkas berhasil dioptimalkan dan disimpan ke Supabase Storage.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Gagal mengunggah berkas.', true);
     } finally {

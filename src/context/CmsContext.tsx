@@ -52,6 +52,9 @@ interface CmsContextValue {
   isAdmin: boolean;
   needsInitialSetup: boolean;
   authChecked: boolean;
+  backendAvailable: boolean;
+  supabaseConfigured: boolean;
+  needsDatabaseMigration: boolean;
   previewDraft: boolean;
   setPreviewDraft: (val: boolean) => void;
   inlineEditOpen: boolean;
@@ -69,6 +72,11 @@ interface CmsContextValue {
     confirmPassword: string
   ) => Promise<{ ok: boolean; error?: string }>;
   logoutAdmin: () => Promise<void>;
+}
+
+function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get('content-type') || '';
+  return ct.toLowerCase().includes('application/json');
 }
 
 const CmsContext = createContext<CmsContextValue | null>(null);
@@ -115,6 +123,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [needsInitialSetup, setNeedsInitialSetup] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const [backendAvailable, setBackendAvailable] = useState(true);
+  const [supabaseConfigured, setSupabaseConfigured] = useState(true);
+  const [needsDatabaseMigration, setNeedsDatabaseMigration] = useState(false);
   // In-memory-only session token fallback (never stored in localStorage or sessionStorage)
   const [memoryToken, setMemoryToken] = useState<string | null>(null);
   const [previewDraft, setPreviewDraft] = useState(false);
@@ -137,11 +148,18 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         headers,
         credentials: 'include',
       });
+      if (!isJsonResponse(res)) {
+        setBackendAvailable(false);
+        throw new Error('Backend API /api PQPS Smart CMS belum merespons.');
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 401) {
           setIsAdmin(false);
           setMemoryToken(null);
+        }
+        if ((data as { supabaseConfigured?: boolean }).supabaseConfigured === false) {
+          setSupabaseConfigured(false);
         }
         throw new Error((data as { error?: string }).error || `Permintaan gagal (${res.status})`);
       }
@@ -157,14 +175,23 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         if (memoryToken) headers.set('Authorization', `Bearer ${memoryToken}`);
         const url = useDraft ? '/api/public/bootstrap?preview=draft' : '/api/public/bootstrap';
         const res = await fetch(url, { credentials: 'include', headers });
-        if (res.ok) {
-          const data = (await res.json()) as CmsPublicBundle;
+        if (res.ok && isJsonResponse(res)) {
+          const data = (await res.json()) as CmsPublicBundle & {
+            supabaseConfigured?: boolean;
+            needsDatabaseMigration?: boolean;
+          };
           if (data && data.cms) {
             setBundle(data);
           }
+          if (typeof data.supabaseConfigured === 'boolean') {
+            setSupabaseConfigured(data.supabaseConfigured);
+          }
+          if (typeof data.needsDatabaseMigration === 'boolean') {
+            setNeedsDatabaseMigration(data.needsDatabaseMigration);
+          }
         }
       } catch {
-        // Fallback gracefully to bundled default data if backend is momentarily restarting
+        // Fallback gracefully to bundled default PQPS data if backend is momentarily unavailable
       } finally {
         setLoading(false);
       }
@@ -176,20 +203,30 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     try {
       const headers = new Headers();
       if (memoryToken) headers.set('Authorization', `Bearer ${memoryToken}`);
-      const res = await fetch('/api/admin/auth/status', { credentials: 'include', headers });
-      if (res.ok) {
+      const res = await fetch('/api/admin/auth/status', {
+        credentials: 'include',
+        headers,
+      });
+      if (isJsonResponse(res)) {
         const data = (await res.json()) as {
-          authenticated: boolean;
-          needsInitialSetup: boolean;
+          authenticated?: boolean;
+          needsInitialSetup?: boolean;
+          supabaseConfigured?: boolean;
+          needsDatabaseMigration?: boolean;
         };
+        setBackendAvailable(true);
+        setSupabaseConfigured(data.supabaseConfigured !== false);
+        setNeedsDatabaseMigration(Boolean(data.needsDatabaseMigration));
         setIsAdmin(Boolean(data.authenticated));
         setNeedsInitialSetup(Boolean(data.needsInitialSetup));
         setAuthChecked(true);
         return Boolean(data.authenticated);
       }
+      setBackendAvailable(false);
     } catch {
-      // ignore transient startup
+      setBackendAvailable(false);
     }
+    setIsAdmin(false);
     setAuthChecked(true);
     return false;
   }, [memoryToken]);
@@ -221,15 +258,26 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           },
           body: JSON.stringify({ password }),
         });
+        if (!isJsonResponse(res)) {
+          setBackendAvailable(false);
+          return {
+            ok: false,
+            error: 'Backend API /api PQPS Smart CMS tidak merespons.',
+          };
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (data.supabaseConfigured === false) setSupabaseConfigured(false);
           return { ok: false, error: data.error || 'Gagal login.' };
         }
         if (data.token) setMemoryToken(data.token);
+        setBackendAvailable(true);
+        setSupabaseConfigured(true);
         setIsAdmin(true);
         setNeedsInitialSetup(false);
         return { ok: true };
       } catch {
+        setBackendAvailable(false);
         return { ok: false, error: 'Tidak dapat terhubung ke server autentikasi PQPS.' };
       }
     },
@@ -251,15 +299,26 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           },
           body: JSON.stringify({ password, confirmPassword }),
         });
+        if (!isJsonResponse(res)) {
+          setBackendAvailable(false);
+          return {
+            ok: false,
+            error: 'Backend API /api PQPS Smart CMS tidak merespons.',
+          };
+        }
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (data.supabaseConfigured === false) setSupabaseConfigured(false);
           return { ok: false, error: data.error || 'Gagal mengatur kata sandi awal.' };
         }
         if (data.token) setMemoryToken(data.token);
+        setBackendAvailable(true);
+        setSupabaseConfigured(true);
         setIsAdmin(true);
         setNeedsInitialSetup(false);
         return { ok: true };
       } catch {
+        setBackendAvailable(false);
         return { ok: false, error: 'Tidak dapat terhubung ke server PQPS.' };
       }
     },
@@ -294,6 +353,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       isAdmin,
       needsInitialSetup,
       authChecked,
+      backendAvailable,
+      supabaseConfigured,
+      needsDatabaseMigration,
       previewDraft,
       setPreviewDraft,
       inlineEditOpen,
@@ -315,6 +377,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       isAdmin,
       needsInitialSetup,
       authChecked,
+      backendAvailable,
+      supabaseConfigured,
+      needsDatabaseMigration,
       previewDraft,
       inlineEditOpen,
       activeInlineSection,

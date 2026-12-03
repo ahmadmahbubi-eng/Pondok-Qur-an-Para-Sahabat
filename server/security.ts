@@ -1,7 +1,14 @@
-import crypto from 'crypto';
-import path from 'path';
+import crypto from 'node:crypto';
 
 const SCRYPT_KEYLEN = 64;
+
+// Server-side session signing secret with ephemeral in-memory fallback for local dev
+const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getSessionSecret(): string {
+  const configured = process.env.PQPS_SESSION_SECRET?.trim();
+  return configured && configured.length >= 16 ? configured : EPHEMERAL_FALLBACK_SECRET;
+}
 
 export function hashPassword(plainPassword: string): { hash: string; salt: string } {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -13,7 +20,11 @@ export function hashPassword(plainPassword: string): { hash: string; salt: strin
   return { hash: derived.toString('hex'), salt };
 }
 
-export function verifyPassword(plainPassword: string, storedHash: string, storedSalt: string): boolean {
+export function verifyPassword(
+  plainPassword: string,
+  storedHash: string,
+  storedSalt: string
+): boolean {
   try {
     const derived = crypto.scryptSync(plainPassword, storedSalt, SCRYPT_KEYLEN, {
       N: 16384,
@@ -32,19 +43,44 @@ export function verifyTimingSafeString(input: string, expected: string): boolean
   const a = Buffer.from(input, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) {
-    // Burn equal time before returning false
     crypto.timingSafeEqual(a, Buffer.alloc(a.length));
     return false;
   }
   return crypto.timingSafeEqual(a, b);
 }
 
+/**
+ * Generates a high-entropy token signed with PQPS_SESSION_SECRET (HMAC-SHA256)
+ * so forged tokens are rejected before even touching the database.
+ */
 export function generateSessionToken(): string {
-  return crypto.randomBytes(32).toString('hex');
+  const nonce = crypto.randomBytes(32).toString('hex');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(nonce)
+    .digest('hex');
+  return `${nonce}.${sig}`;
+}
+
+export function verifySignedSessionTokenFormat(rawToken: string): boolean {
+  const parts = rawToken.split('.');
+  if (parts.length !== 2) return false;
+  const [nonce, sig] = parts;
+  if (!/^[a-f0-9]{64}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(sig)) {
+    return false;
+  }
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(nonce)
+    .digest('hex');
+  return verifyTimingSafeString(sig, expectedSig);
 }
 
 export function hashSessionToken(rawToken: string): string {
-  return crypto.createHash('sha256').update(rawToken).digest('hex');
+  return crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(rawToken)
+    .digest('hex');
 }
 
 export function evaluatePasswordStrength(password: string): {
@@ -68,11 +104,14 @@ export function evaluatePasswordStrength(password: string): {
   return {
     valid: true,
     score: Math.min(4, score),
-    message: score >= 3 ? 'Kata sandi kuat.' : 'Kata sandi diterima; tambahkan huruf kapital, angka, atau simbol agar lebih kuat.',
+    message:
+      score >= 3
+        ? 'Kata sandi kuat.'
+        : 'Kata sandi diterima; tambahkan huruf kapital, angka, atau simbol agar lebih kuat.',
   };
 }
 
-// In-memory brute-force / rate-limit tracker per IP
+// Fast in-memory rate-limit layer (complemented by persistent Supabase audit_logs check)
 interface AttemptBucket {
   count: number;
   resetAt: number;
@@ -143,7 +182,7 @@ export function parseSafeVideoEmbed(
   if (!trimmed) return { valid: false, embedUrl: '', error: 'URL video wajib diisi.' };
 
   if (sourceType === 'mp4') {
-    if (trimmed.startsWith('/uploads/') || isSafeUrl(trimmed)) {
+    if (isSafeUrl(trimmed)) {
       return { valid: true, embedUrl: trimmed };
     }
     return { valid: false, embedUrl: '', error: 'URL file MP4 tidak valid.' };
@@ -161,15 +200,26 @@ export function parseSafeVideoEmbed(
       let videoId = '';
       if (host === 'youtu.be') {
         videoId = parsed.pathname.slice(1).split('/')[0];
-      } else if (host === 'www.youtube.com' || host === 'youtube.com' || host === 'm.youtube.com') {
+      } else if (
+        host === 'www.youtube.com' ||
+        host === 'youtube.com' ||
+        host === 'm.youtube.com'
+      ) {
         if (parsed.pathname === '/watch') {
           videoId = parsed.searchParams.get('v') || '';
-        } else if (parsed.pathname.startsWith('/embed/') || parsed.pathname.startsWith('/shorts/')) {
+        } else if (
+          parsed.pathname.startsWith('/embed/') ||
+          parsed.pathname.startsWith('/shorts/')
+        ) {
           videoId = parsed.pathname.split('/')[2] || '';
         }
       }
       if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
-        return { valid: false, embedUrl: '', error: 'Link YouTube tidak dikenali atau ID video tidak valid.' };
+        return {
+          valid: false,
+          embedUrl: '',
+          error: 'Link YouTube tidak dikenali atau ID video tidak valid.',
+        };
       }
       return {
         valid: true,
@@ -179,17 +229,28 @@ export function parseSafeVideoEmbed(
     }
 
     if (sourceType === 'facebook') {
-      const allowedFbHosts = ['www.facebook.com', 'facebook.com', 'm.facebook.com', 'fb.watch', 'web.facebook.com'];
+      const allowedFbHosts = [
+        'www.facebook.com',
+        'facebook.com',
+        'm.facebook.com',
+        'fb.watch',
+        'web.facebook.com',
+      ];
       if (!allowedFbHosts.includes(host)) {
-        return { valid: false, embedUrl: '', error: 'Gunakan link video Facebook resmi (facebook.com atau fb.watch).' };
+        return {
+          valid: false,
+          embedUrl: '',
+          error: 'Gunakan link video Facebook resmi (facebook.com atau fb.watch).',
+        };
       }
       return {
         valid: true,
-        embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(trimmed)}&show_text=false`,
+        embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(
+          trimmed
+        )}&show_text=false`,
       };
     }
 
-    // Generic supported direct video URL
     return { valid: true, embedUrl: trimmed };
   } catch {
     return { valid: false, embedUrl: '', error: 'Format URL video tidak valid.' };
@@ -197,7 +258,6 @@ export function parseSafeVideoEmbed(
 }
 
 export function sanitizePlainOrRichText(input: string): string {
-  // Strip script/style/iframe/object/embed tags and event handler attributes so stored prose is safe
   return input
     .replace(/<(script|style|iframe|object|embed|form|meta|link)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<(script|style|iframe|object|embed|form|meta|link)\b[^>]*\/?>/gi, '')
@@ -218,21 +278,40 @@ export function slugify(input: string): string {
   );
 }
 
+/**
+ * Validates real binary file signatures for JPEG, PNG, and WebP without native C++ addons.
+ */
+export function detectSafeImageMime(buffer: Buffer): 'image/webp' | 'image/jpeg' | 'image/png' | null {
+  if (buffer.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
+  ) {
+    return 'image/png';
+  }
+  // WebP: RIFF....WEBP
+  if (
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
+
 export function isValidMp4Buffer(buffer: Buffer): boolean {
-  // ISO Base Media File Format (MP4) has 'ftyp' box at byte offset 4..8
   if (buffer.length < 12) return false;
   return buffer.toString('ascii', 4, 8) === 'ftyp';
 }
 
-export function resolveSafeUploadPath(baseDir: string, filename: string): string | null {
-  const cleanName = path.basename(filename);
-  if (!cleanName || cleanName !== filename || cleanName.includes('..')) {
-    return null;
-  }
-  const resolvedBase = path.resolve(baseDir);
-  const resolvedPath = path.resolve(resolvedBase, cleanName);
-  if (!resolvedPath.startsWith(resolvedBase + path.sep)) {
-    return null;
-  }
-  return resolvedPath;
+export function isValidPdfBuffer(buffer: Buffer): boolean {
+  if (buffer.length < 5) return false;
+  return buffer.toString('ascii', 0, 5) === '%PDF-';
 }

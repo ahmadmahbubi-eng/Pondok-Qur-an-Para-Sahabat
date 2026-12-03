@@ -19,13 +19,24 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
-  const { isAdmin, needsInitialSetup, authChecked, loginAdmin, setupInitialPassword } = useCms();
+  const {
+    isAdmin,
+    needsInitialSetup,
+    authChecked,
+    backendAvailable,
+    supabaseConfigured,
+    needsDatabaseMigration,
+    loginAdmin,
+    setupInitialPassword,
+  } = useCms();
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const authReady = !authChecked || (backendAvailable && supabaseConfigured && !needsDatabaseMigration);
 
   usePageSeo({
     title: 'PQPS ADMIN — Website Management System',
@@ -42,6 +53,16 @@ export function AdminLoginPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!authReady) {
+      setError(
+        !supabaseConfigured
+          ? 'SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi pada environment variables server.'
+          : needsDatabaseMigration
+          ? 'Tabel Supabase belum tersedia. Jalankan supabase/setup.sql di Supabase SQL Editor.'
+          : 'Backend API /api PQPS Smart CMS belum merespons.'
+      );
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -102,16 +123,59 @@ export function AdminLoginPage() {
             </div>
           </div>
 
-          {needsInitialSetup ? (
+          {authChecked && !supabaseConfigured ? (
+            <div
+              role="status"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+            >
+              <p className="font-bold text-[#FFB547]">
+                Konfigurasi Supabase Belum Lengkap
+              </p>
+              <p>
+                Tambahkan <code className="text-[#C5F65C]">SUPABASE_SERVICE_ROLE_KEY</code>,{' '}
+                <code className="text-[#C5F65C]">PQPS_ADMIN_PASSWORD</code>, dan{' '}
+                <code className="text-[#C5F65C]">PQPS_SESSION_SECRET</code> di Environment
+                Variables Vercel serta jalankan <code className="text-[#C5F65C]">supabase/setup.sql</code>{' '}
+                pada Supabase SQL Editor untuk mengaktifkan Dashboard Admin.
+              </p>
+            </div>
+          ) : authChecked && needsDatabaseMigration ? (
+            <div
+              role="status"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+            >
+              <p className="font-bold text-[#FFB547]">
+                Skema Database Supabase Belum Dijalankan
+              </p>
+              <p>
+                Koneksi Supabase aktif, namun tabel belum ditemukan. Jalankan file{' '}
+                <code className="text-[#C5F65C]">supabase/setup.sql</code> sekali pada Supabase SQL
+                Editor lalu muat ulang halaman ini.
+              </p>
+            </div>
+          ) : authChecked && !backendAvailable ? (
+            <div
+              role="status"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+            >
+              <p className="font-bold text-[#FFB547]">
+                Endpoint API /api Belum Merespons
+              </p>
+              <p>
+                Pastikan Vercel Functions pada folder <code className="text-[#C5F65C]">api/</code>{' '}
+                telah terdeploy bersama aplikasi frontend.
+              </p>
+            </div>
+          ) : needsInitialSetup ? (
             <div className="bg-[#08452E]/70 border border-[#C5F65C]/35 p-4 text-xs text-[#F2F7F3]/90 leading-relaxed space-y-1.5">
               <p className="font-bold text-[#C5F65C] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Pengaturan Kata Sandi Admin Pertama Kali</span>
               </p>
               <p>
-                Belum ada kata sandi admin yang dikonfigurasi di server. Tetapkan satu kata sandi
+                Belum ada kata sandi admin yang tersimpan di Supabase. Tetapkan satu kata sandi
                 admin yang kuat (minimal 12 karakter). Kata sandi disimpan sebagai hash scrypt di
-                server dan tidak pernah disimpan di browser.
+                Supabase dan tidak pernah disimpan di browser.
               </p>
             </div>
           ) : null}
@@ -143,12 +207,13 @@ export function AdminLoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={needsInitialSetup ? 'new-password' : 'current-password'}
                   required
+                  disabled={!authReady}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={
                     needsInitialSetup ? 'Minimal 12 karakter kuat' : 'Masukkan kata sandi admin'
                   }
-                  className="w-full pl-10 pr-12 py-3.5 bg-[#052E20] border border-[#126448] focus:border-[#C5F65C] text-sm text-[#FFFFFF] placeholder:text-[#F2F7F3]/40 focus:outline-none"
+                  className="w-full pl-10 pr-12 py-3.5 bg-[#052E20] border border-[#126448] focus:border-[#C5F65C] text-sm text-[#FFFFFF] placeholder:text-[#F2F7F3]/40 focus:outline-none disabled:opacity-50"
                 />
                 <button
                   type="button"
@@ -161,7 +226,7 @@ export function AdminLoginPage() {
               </div>
             </div>
 
-            {needsInitialSetup && (
+            {needsInitialSetup && authReady && (
               <>
                 {password && (
                   <div className="space-y-1.5">
@@ -203,11 +268,13 @@ export function AdminLoginPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || !authReady}
               className="w-full py-3.5 px-6 bg-[#C5F65C] hover:bg-[#d5fa82] text-[#052E20] text-sm font-extrabold transition-colors disabled:opacity-50"
             >
               {submitting
                 ? 'Memverifikasi...'
+                : !authReady
+                ? 'Menunggu Konfigurasi Supabase'
                 : needsInitialSetup
                 ? 'Simpan Kata Sandi & Masuk Dashboard'
                 : 'Masuk Dashboard'}
