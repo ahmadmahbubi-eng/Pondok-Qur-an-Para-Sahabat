@@ -1,7 +1,10 @@
 {
+  "framework": "vite",
+  "buildCommand": "bun run build",
+  "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|uploads/|api/|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]

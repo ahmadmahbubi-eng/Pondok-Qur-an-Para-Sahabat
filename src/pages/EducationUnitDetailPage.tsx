@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, MapPin, MessageCircle } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { PageBanner } from '../components/PageBanner';
-import { formatRupiah, officialBrochureFees } from '../data/fees';
+import { formatRupiah } from '../data/fees';
 import { buildWhatsAppLink, contactInfo } from '../data/contact';
 import { SixYearJourneySection } from '../components/sections/SixYearJourneySection';
 import { useCms } from '../context/CmsContext';
@@ -148,7 +148,7 @@ export function EducationUnitDetailPage() {
                         Referensi Biaya Awal
                       </dt>
                       <dd className="mt-1 text-2xl font-extrabold text-[#052E20] tabular-nums">
-                        {formatRupiah(officialBrochureFees.initialFee)}
+                        {formatRupiah(cms.admission.initialFeeNormal)}
                       </dd>
                     </div>
                     <div>
@@ -156,7 +156,7 @@ export function EducationUnitDetailPage() {
                         Biaya Pendaftaran
                       </dt>
                       <dd className="mt-1 text-2xl font-extrabold text-[#009640] tabular-nums">
-                        {formatRupiah(officialBrochureFees.registrationFee)}
+                        {formatRupiah(cms.admission.registrationFee)}
                       </dd>
                     </div>
                     <div>
@@ -164,7 +164,7 @@ export function EducationUnitDetailPage() {
                         Referensi Bulanan
                       </dt>
                       <dd className="mt-1 text-2xl font-extrabold text-[#052E20] tabular-nums">
-                        {formatRupiah(officialBrochureFees.monthlyTotalWithoutLaundry)}
+                        {formatRupiah(cms.admission.monthlyTotal)}
                       </dd>
                     </div>
                   </dl>
