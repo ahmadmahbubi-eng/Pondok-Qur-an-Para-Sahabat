@@ -62,6 +62,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/pesantren-ramah-anak" className="hover:text-[#C5F65C] transition-colors">
+                  Pesantren Ramah Anak
+                </Link>
+              </li>
+              <li>
                 <Link to="/kehidupan-santri" className="hover:text-[#C5F65C] transition-colors">
                   Kehidupan Santri
                 </Link>

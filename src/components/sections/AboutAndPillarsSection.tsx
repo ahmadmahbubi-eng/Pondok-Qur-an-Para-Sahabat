@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { siteConfig } from '../../config/siteConfig';
-import { aboutContent, pillarsContent } from '../../data/institution';
+import { aboutContent } from '../../data/institution';
+import { categorizedAdvantages } from '../../data/futureGeneration';
 
 export function AboutAndPillarsSection() {
   const [aboutImgFailed, setAboutImgFailed] = useState(false);
@@ -43,16 +44,16 @@ export function AboutAndPillarsSection() {
               <div className="pt-2 flex flex-wrap items-center gap-5">
                 <Link
                   to="/tentang"
-                  className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#052E20] hover:bg-[#08452E] text-[#F2F7F3] text-sm font-bold transition-colors"
+                  className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#052E20] hover:bg-[#08452E] text-[#F2F7F3] text-sm font-bold transition-colors whitespace-nowrap"
                 >
                   <span>Mengenal PQPS Lebih Dekat</span>
                   <ArrowRight className="w-4 h-4 text-[#C5F65C]" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/brosur"
-                  className="text-sm font-semibold text-[#08452E] hover:text-[#00B5B9] underline underline-offset-4 decoration-[#126448]/50 transition-colors"
+                  to="/pesantren-ramah-anak"
+                  className="text-sm font-semibold text-[#08452E] hover:text-[#00B5B9] underline underline-offset-4 decoration-[#126448]/50 transition-colors whitespace-nowrap"
                 >
-                  Pelajari Brosur Resmi 2027/2028
+                  Komitmen Pesantren Ramah Anak
                 </Link>
               </div>
             </motion.div>
@@ -119,53 +120,112 @@ export function AboutAndPillarsSection() {
         </div>
       </section>
 
-      {/* MENGAPA MEMILIH PQPS — Soft White with Emerald & Jade Accents */}
-      <section className="bg-[#FFFFFF] py-16 sm:py-20 lg:py-24 border-t border-[#052E20]/10">
+      {/* KEUNGGULAN UTAMA PQPS — 11 Core Strengths Grouped into 4 Curated Editorial Categories */}
+      <section
+        id="keunggulan-pqps"
+        className="bg-[#FFFFFF] py-16 sm:py-20 lg:py-24 border-t border-[#052E20]/10"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12 border-b border-[#052E20]/12 items-end">
             <div className="lg:col-span-7 space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#00B5B9]">
-                {pillarsContent.eyebrow}
+                {categorizedAdvantages.eyebrow}
               </p>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#052E20] leading-[1.12]">
-                {pillarsContent.headline}
+                {categorizedAdvantages.headline}
               </h2>
             </div>
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 space-y-3">
               <p className="text-base text-[#171717]/75 leading-relaxed">
-                {pillarsContent.subheadline}
+                {categorizedAdvantages.subheadline}
               </p>
+              <Link
+                to="/pesantren-ramah-anak"
+                className="inline-flex items-center gap-2 text-sm font-bold text-[#08452E] hover:text-[#00B5B9] transition-colors"
+              >
+                <span>Baca komitmen Pesantren Ramah Anak PQPS</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-b border-[#052E20]/12">
-            {pillarsContent.items.map((pillar, index) => (
-              <div
-                key={pillar.number}
-                className={`py-8 sm:py-9 transition-colors ${
-                  index % 3 !== 0 ? 'lg:pl-9' : ''
-                } ${index % 3 !== 2 ? 'lg:pr-9 lg:border-r lg:border-[#052E20]/10' : ''} ${
-                  index < 3 ? 'lg:border-b lg:border-[#052E20]/10' : ''
-                } ${
-                  index !== pillarsContent.items.length - 1
-                    ? 'border-b border-[#052E20]/10 lg:border-b-0'
-                    : ''
-                } ${index < 3 ? 'lg:border-b' : ''} ${
-                  index % 2 === 0 ? 'md:pr-8 lg:pr-9' : 'md:pl-8 lg:pl-9'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-xl font-extrabold text-[#126448] tabular-nums">
-                    {pillar.number}
-                  </span>
-                  <span aria-hidden="true" className="h-[2px] w-6 bg-[#00B5B9]" />
+          {/* 4 Curated Editorial Categories (2x2 Architectural Grid) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 border-b border-[#052E20]/12">
+            {categorizedAdvantages.categories.map((category, catIndex) => {
+              const isLeftCol = catIndex % 2 === 0;
+              const isTopRow = catIndex < 2;
+
+              return (
+                <div
+                  key={category.code}
+                  className={`py-9 sm:py-11 flex flex-col justify-between ${
+                    isLeftCol ? 'lg:pr-10 lg:border-r lg:border-[#052E20]/12' : 'lg:pl-10'
+                  } ${
+                    isTopRow ? 'border-b border-[#052E20]/12' : ''
+                  } ${catIndex === 2 ? 'border-b lg:border-b-0 border-[#052E20]/12' : ''}`}
+                >
+                  <div className="space-y-6">
+                    {/* Category Header */}
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className="text-xs font-extrabold uppercase tracking-[0.16em]"
+                          style={{ color: category.accentColor }}
+                        >
+                          Kategori {category.code}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-[2px] w-7"
+                          style={{ backgroundColor: category.accentColor }}
+                        />
+                      </div>
+                      <h3 className="text-xl sm:text-2xl font-extrabold text-[#052E20] tracking-tight">
+                        {category.title}
+                      </h3>
+                      <p className="text-sm text-[#171717]/70 leading-relaxed max-w-xl">
+                        {category.summary}
+                      </p>
+                    </div>
+
+                    {/* Concise Numbered Advantages inside Category */}
+                    <ul className="divide-y divide-[#052E20]/10 border-t border-[#052E20]/10">
+                      {category.items.map((item) => (
+                        <li key={item.number} className="py-4 first:pt-4 last:pb-0">
+                          <div className="flex items-start gap-4">
+                            <span
+                              className="text-sm font-extrabold tabular-nums pt-0.5 shrink-0"
+                              style={{ color: category.accentColor }}
+                            >
+                              {item.number}
+                            </span>
+                            <div className="space-y-1 min-w-0 flex-1">
+                              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <h4 className="text-base font-bold text-[#052E20]">
+                                  {item.title}
+                                </h4>
+                                {item.linkTo && item.linkLabel && (
+                                  <Link
+                                    to={item.linkTo}
+                                    className="inline-flex items-center gap-1 text-xs font-bold text-[#08452E] hover:text-[#00B5B9] transition-colors whitespace-nowrap"
+                                  >
+                                    <span>{item.linkLabel}</span>
+                                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                                  </Link>
+                                )}
+                              </div>
+                              <p className="text-sm text-[#171717]/74 leading-relaxed">
+                                {item.detail}
+                              </p>
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-                <h3 className="mt-4 text-xl font-bold text-[#052E20]">{pillar.title}</h3>
-                <p className="mt-2.5 text-sm sm:text-[15px] text-[#171717]/75 leading-relaxed">
-                  {pillar.description}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

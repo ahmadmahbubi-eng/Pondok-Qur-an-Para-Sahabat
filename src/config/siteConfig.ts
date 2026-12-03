@@ -15,7 +15,7 @@ export interface NavItem {
 
 export const siteConfig = {
   projectName: 'PQPS DIGITAL ECOSYSTEM',
-  version: 'V1.1 EMERALD CINEMATIC EDITION',
+  version: 'V1.4 FUTURE GENERATION & HOLISTIC EDUCATION',
   institutionName: 'PONDOK QUR’AN PARA SAHABAT',
   institutionTitleCase: 'Pondok Qur’an Para Sahabat',
   abbreviation: 'PQPS',
@@ -87,6 +87,12 @@ export const siteConfig = {
           label: 'Profil Pondok',
           to: '/tentang#profil',
           description: 'Mengenal identitas dan karakter pendidikan PQPS',
+          enabled: true,
+        },
+        {
+          label: 'Pesantren Ramah Anak',
+          to: '/pesantren-ramah-anak',
+          description: 'Kemusyrifan 24 jam, anti-bullying, & komunikasi wali santri',
           enabled: true,
         },
         {
@@ -193,6 +199,24 @@ export const siteConfig = {
           label: 'Kemandirian & Life Skills',
           to: '/program/kemandirian-life-skills',
           description: 'Pembinaan keterampilan hidup dan kesiapan mengabdi',
+          enabled: true,
+        },
+        {
+          label: 'Robotik dan STEAM',
+          to: '/program/robotik-steam',
+          description: 'Pengenalan teknologi, logika, kreativitas, dan inovasi',
+          enabled: true,
+        },
+        {
+          label: 'Pengembangan Diri Santri',
+          to: '/program/pengembangan-diri',
+          description: 'Arah pembinaan bakat, minat, kepemimpinan, & percaya diri',
+          enabled: true,
+        },
+        {
+          label: 'Rihlah Santri',
+          to: '/program/rihlah-santri',
+          description: 'Outdoor learning setiap 1–2 bulan sekali untuk penyegaran & ukhuwah',
           enabled: true,
         },
       ],

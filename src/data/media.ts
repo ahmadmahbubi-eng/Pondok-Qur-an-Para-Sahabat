@@ -34,7 +34,10 @@ export interface MediaAssetItem {
     | 'pengabdian'
     | 'bangunan'
     | 'guru'
-    | 'profil';
+    | 'profil'
+    | 'robotik-steam'
+    | 'pengembangan-diri'
+    | 'rihlah';
   title: string;
   caption: string;
   url: string;

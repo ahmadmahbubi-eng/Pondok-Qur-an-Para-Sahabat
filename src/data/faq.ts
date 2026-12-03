@@ -49,6 +49,27 @@ export const faqItems: FaqItem[] = [
       'Bahasa Arab dikembangkan melalui pembelajaran terstruktur dan pembiasaan aktif sehari-hari. Pada perjalanan enam tahun, santri ditargetkan mampu berbahasa Arab sehari-hari pada Tahun Kedua, bercerita dan mengarang berbahasa Arab pada Tahun Ketiga, hingga mampu mengajarkan bahasa Arab sehari-hari pada Tahun Keempat.',
   },
   {
+    id: 'faq-pembelajaran-teknologi',
+    category: 'pendidikan',
+    question: 'Apakah santri juga mendapatkan pembelajaran teknologi?',
+    answer:
+      'Ya. PQPS memiliki pembelajaran Robotik dan STEAM sebagai bagian dari pengembangan kreativitas, kemampuan berpikir, dan pengenalan teknologi.',
+  },
+  {
+    id: 'faq-pengembangan-bakat',
+    category: 'pendidikan',
+    question: 'Apakah ada program pengembangan bakat dan potensi santri?',
+    answer:
+      'Ya. PQPS memiliki program pengembangan diri santri yang diarahkan untuk membantu santri mengembangkan potensi, kreativitas, kepercayaan diri, dan kemandirian.',
+  },
+  {
+    id: 'faq-rekreasi-rihlah',
+    category: 'pendidikan',
+    question: 'Apakah santri memiliki kegiatan rekreasi di luar pondok?',
+    answer:
+      'PQPS memiliki program Rihlah Santri yang dilaksanakan setiap satu atau dua bulan sekali sebagai bagian dari penyegaran, kebersamaan, dan pengalaman pendidikan santri.',
+  },
+  {
     id: 'faq-biaya',
     category: 'biaya',
     question: 'Berapa biaya pendidikan?',

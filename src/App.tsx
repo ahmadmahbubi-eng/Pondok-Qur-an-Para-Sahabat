@@ -13,6 +13,7 @@ import { PpdbPage } from './pages/PpdbPage';
 import { DigitalBrochurePage } from './pages/DigitalBrochurePage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
+import { ChildFriendlyPesantrenPage } from './pages/ChildFriendlyPesantrenPage';
 import { siteConfig } from './config/siteConfig';
 
 function NotFoundPage() {
@@ -55,6 +56,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/tentang" element={<AboutPage />} />
+              <Route path="/pesantren-ramah-anak" element={<ChildFriendlyPesantrenPage />} />
               <Route path="/pendidikan" element={<EducationIndexPage />} />
               <Route path="/pendidikan/:slug" element={<EducationUnitDetailPage />} />
               <Route path="/program" element={<ProgramsIndexPage />} />
