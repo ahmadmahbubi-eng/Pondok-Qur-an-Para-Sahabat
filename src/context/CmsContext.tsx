@@ -41,6 +41,14 @@ export interface AdminBootstrapData {
   };
 }
 
+export type SystemHealthState =
+  | 'checking'
+  | 'ready'
+  | 'api_unavailable'
+  | 'env_incomplete'
+  | 'db_unreachable'
+  | 'schema_missing';
+
 interface CmsContextValue {
   cms: CmsDocumentPayload;
   galleryCategories: GalleryCategory[];
@@ -55,6 +63,9 @@ interface CmsContextValue {
   backendAvailable: boolean;
   supabaseConfigured: boolean;
   needsDatabaseMigration: boolean;
+  systemStatus: SystemHealthState;
+  statusMessage: string;
+  missingEnvVars: string[];
   previewDraft: boolean;
   setPreviewDraft: (val: boolean) => void;
   inlineEditOpen: boolean;
@@ -126,6 +137,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [backendAvailable, setBackendAvailable] = useState(true);
   const [supabaseConfigured, setSupabaseConfigured] = useState(true);
   const [needsDatabaseMigration, setNeedsDatabaseMigration] = useState(false);
+  const [systemStatus, setSystemStatus] = useState<SystemHealthState>('checking');
+  const [statusMessage, setStatusMessage] = useState('');
+  const [missingEnvVars, setMissingEnvVars] = useState<string[]>([]);
   // In-memory-only session token fallback (never stored in localStorage or sessionStorage)
   const [memoryToken, setMemoryToken] = useState<string | null>(null);
   const [previewDraft, setPreviewDraft] = useState(false);
@@ -213,18 +227,42 @@ export function CmsProvider({ children }: { children: ReactNode }) {
           needsInitialSetup?: boolean;
           supabaseConfigured?: boolean;
           needsDatabaseMigration?: boolean;
+          systemStatus?: SystemHealthState;
+          statusMessage?: string;
+          missingEnvVars?: string[];
         };
+        const resolvedStatus: SystemHealthState =
+          data.systemStatus ||
+          (data.supabaseConfigured === false
+            ? 'env_incomplete'
+            : data.needsDatabaseMigration
+            ? 'schema_missing'
+            : 'ready');
+
         setBackendAvailable(true);
-        setSupabaseConfigured(data.supabaseConfigured !== false);
-        setNeedsDatabaseMigration(Boolean(data.needsDatabaseMigration));
+        setSystemStatus(resolvedStatus);
+        setStatusMessage(data.statusMessage || '');
+        setMissingEnvVars(Array.isArray(data.missingEnvVars) ? data.missingEnvVars : []);
+        setSupabaseConfigured(resolvedStatus !== 'env_incomplete');
+        setNeedsDatabaseMigration(resolvedStatus === 'schema_missing');
         setIsAdmin(Boolean(data.authenticated));
         setNeedsInitialSetup(Boolean(data.needsInitialSetup));
         setAuthChecked(true);
         return Boolean(data.authenticated);
       }
       setBackendAvailable(false);
+      setSystemStatus('api_unavailable');
+      setStatusMessage(
+        'Endpoint API /api tidak mengembalikan respons JSON. Pastikan Vercel Serverless Function api/index.ts terdeploy aktif.'
+      );
+      setMissingEnvVars([]);
     } catch {
       setBackendAvailable(false);
+      setSystemStatus('api_unavailable');
+      setStatusMessage(
+        'Tidak dapat menjangkau endpoint API /api. Periksa koneksi jaringan atau status deployment backend Vercel.'
+      );
+      setMissingEnvVars([]);
     }
     setIsAdmin(false);
     setAuthChecked(true);
@@ -356,6 +394,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       backendAvailable,
       supabaseConfigured,
       needsDatabaseMigration,
+      systemStatus,
+      statusMessage,
+      missingEnvVars,
       previewDraft,
       setPreviewDraft,
       inlineEditOpen,
@@ -380,6 +421,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       backendAvailable,
       supabaseConfigured,
       needsDatabaseMigration,
+      systemStatus,
+      statusMessage,
+      missingEnvVars,
       previewDraft,
       inlineEditOpen,
       activeInlineSection,

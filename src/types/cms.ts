@@ -1,8 +1,8 @@
-import type { NavItem } from '../config/siteConfig';
-import type { EducationUnit } from '../data/educationUnits';
-import type { SignatureProgram } from '../data/programs';
-import type { FaqItem } from '../data/faq';
-import type { BrochurePageItem } from '../data/media';
+import type { NavItem } from '../config/siteConfig.js';
+import type { EducationUnit } from '../data/educationUnits.js';
+import type { SignatureProgram } from '../data/programs.js';
+import type { FaqItem } from '../data/faq.js';
+import type { BrochurePageItem } from '../data/media.js';
 
 export type ThemePresetId = 'emerald-cinematic' | 'forest-green' | 'modern-white' | 'custom';
 

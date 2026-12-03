@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
-import { DEFAULT_CMS_DOCUMENT, INITIAL_GALLERY_CATEGORIES } from '../src/data/cmsDefaults';
+import { DEFAULT_CMS_DOCUMENT, INITIAL_GALLERY_CATEGORIES } from '../src/data/cmsDefaults.js';
 import type {
   AuditLogEntry,
   CmsArticle,
@@ -11,12 +11,39 @@ import type {
   GalleryPhoto,
   GalleryVideo,
   MediaAssetRecord,
-} from '../src/types/cms';
-import { hashPassword } from './security';
+} from '../src/types/cms.js';
+import { hashPassword } from './security.js';
 
 export const DEFAULT_SUPABASE_URL = 'https://txrmvasghuqomxydsska.supabase.co';
 export const PUBLIC_MEDIA_BUCKET = 'pqps-public-media';
 export const PRIVATE_MEDIA_BUCKET = 'pqps-private-media';
+
+export type BackendHealthStatus =
+  | 'ready'
+  | 'env_incomplete'
+  | 'db_unreachable'
+  | 'schema_missing';
+
+export interface SystemHealthReport {
+  ok: boolean;
+  status: BackendHealthStatus;
+  message: string;
+  service: string;
+  supabaseProjectHost: string;
+  missingEnvVars: string[];
+  checks: {
+    api: true;
+    env: {
+      supabaseUrl: boolean;
+      supabaseServiceRoleKey: boolean;
+      adminPassword: boolean;
+      sessionSecret: boolean;
+    };
+    databaseConnected: boolean;
+    schemaReady: boolean;
+  };
+  timestamp: string;
+}
 
 let cachedClient: SupabaseClient | null = null;
 let cachedKeySignature = '';
@@ -25,17 +52,27 @@ export function getSupabaseUrl(): string {
   return (process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL).trim().replace(/\/+$/, '');
 }
 
+function isValidHttpsUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
+  const url = getSupabaseUrl();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
-  return Boolean(getSupabaseUrl() && key.length >= 20);
+  return Boolean(isValidHttpsUrl(url) && key.length >= 20);
 }
 
 export function getSupabaseAdmin(): SupabaseClient {
   const url = getSupabaseUrl();
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || '';
-  if (!url || !serviceKey) {
+  if (!isValidHttpsUrl(url) || !serviceKey) {
     throw new Error(
-      'SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi pada environment variables server.'
+      'SUPABASE_URL atau SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi dengan benar pada environment variables server.'
     );
   }
   const sig = `${url}:${serviceKey.slice(0, 12)}`;
@@ -50,6 +87,167 @@ export function getSupabaseAdmin(): SupabaseClient {
     cachedKeySignature = sig;
   }
   return cachedClient;
+}
+
+function isSchemaMissingError(error: { code?: string; message?: string; details?: string } | null): boolean {
+  if (!error) return false;
+  const code = String(error.code || '').toUpperCase();
+  const msg = `${error.message || ''} ${error.details || ''}`.toLowerCase();
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    code === 'PGRST204' ||
+    msg.includes('could not find the table') ||
+    msg.includes('does not exist') ||
+    msg.includes('schema cache')
+  );
+}
+
+/**
+ * Live diagnostic check for GET /api/health and /api/admin/auth/status.
+ * Strictly secret-free: never exposes keys, tokens, passwords, or raw stack traces.
+ */
+export async function checkSystemHealth(): Promise<SystemHealthReport> {
+  const timestamp = new Date().toISOString();
+  const resolvedUrl = getSupabaseUrl();
+  const supabaseProjectHost = (() => {
+    try {
+      return new URL(resolvedUrl).host;
+    } catch {
+      return 'invalid-url';
+    }
+  })();
+
+  const rawSupabaseUrl = process.env.SUPABASE_URL?.trim() || '';
+  const hasSupabaseUrl = Boolean(rawSupabaseUrl && isValidHttpsUrl(rawSupabaseUrl));
+  const hasServiceRoleKey = Boolean(
+    process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY.trim().length >= 20
+  );
+  const hasAdminPassword = Boolean(
+    process.env.PQPS_ADMIN_PASSWORD && process.env.PQPS_ADMIN_PASSWORD.trim().length >= 8
+  );
+  const hasSessionSecret = Boolean(
+    process.env.PQPS_SESSION_SECRET && process.env.PQPS_SESSION_SECRET.trim().length >= 16
+  );
+
+  const isVercelProduction = process.env.VERCEL === '1';
+  const missingEnvVars: string[] = [];
+
+  if (!isValidHttpsUrl(resolvedUrl)) {
+    missingEnvVars.push('SUPABASE_URL');
+  }
+  if (!hasServiceRoleKey) {
+    missingEnvVars.push('SUPABASE_SERVICE_ROLE_KEY');
+  }
+  if (isVercelProduction && !hasSessionSecret) {
+    missingEnvVars.push('PQPS_SESSION_SECRET');
+  }
+
+  const baseChecks = {
+    api: true as const,
+    env: {
+      supabaseUrl: hasSupabaseUrl || isValidHttpsUrl(resolvedUrl),
+      supabaseServiceRoleKey: hasServiceRoleKey,
+      adminPassword: hasAdminPassword,
+      sessionSecret: hasSessionSecret,
+    },
+  };
+
+  if (missingEnvVars.length > 0) {
+    return {
+      ok: false,
+      status: 'env_incomplete',
+      message: `Environment variables belum lengkap: ${missingEnvVars.join(', ')}. Konfigurasikan variabel tersebut di Vercel Project Settings lalu redeploy.`,
+      service: 'PQPS Digital Ecosystem V2.2 API',
+      supabaseProjectHost,
+      missingEnvVars,
+      checks: {
+        ...baseChecks,
+        databaseConnected: false,
+        schemaReady: false,
+      },
+      timestamp,
+    };
+  }
+
+  try {
+    const supabase = getSupabaseAdmin();
+    const checks = await Promise.all([
+      supabase.from('cms_documents').select('doc_key').limit(1),
+      supabase.from('admin_credentials').select('id').limit(1),
+      supabase.from('admin_sessions').select('id').limit(1),
+      supabase.from('media_assets').select('id').limit(1),
+    ]);
+
+    const errors = checks.map((res) => res.error).filter(Boolean);
+    if (errors.length === 0) {
+      return {
+        ok: true,
+        status: 'ready',
+        message: 'Sistem backend API dan database Supabase PQPS siap digunakan.',
+        service: 'PQPS Digital Ecosystem V2.2 API',
+        supabaseProjectHost,
+        missingEnvVars: [],
+        checks: {
+          ...baseChecks,
+          databaseConnected: true,
+          schemaReady: true,
+        },
+        timestamp,
+      };
+    }
+
+    const hasSchemaIssue = errors.some((err) => isSchemaMissingError(err));
+    if (hasSchemaIssue) {
+      return {
+        ok: false,
+        status: 'schema_missing',
+        message:
+          'Database Supabase terhubung, namun schema tabel PQPS belum tersedia. Jalankan file supabase/setup.sql di Supabase SQL Editor.',
+        service: 'PQPS Digital Ecosystem V2.2 API',
+        supabaseProjectHost,
+        missingEnvVars: [],
+        checks: {
+          ...baseChecks,
+          databaseConnected: true,
+          schemaReady: false,
+        },
+        timestamp,
+      };
+    }
+
+    return {
+      ok: false,
+      status: 'db_unreachable',
+      message:
+        'Database Supabase belum dapat terhubung. Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY pada environment variables server.',
+      service: 'PQPS Digital Ecosystem V2.2 API',
+      supabaseProjectHost,
+      missingEnvVars: [],
+      checks: {
+        ...baseChecks,
+        databaseConnected: false,
+        schemaReady: false,
+      },
+      timestamp,
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 'db_unreachable',
+      message:
+        'Koneksi ke database Supabase gagal. Periksa konektivitas, SUPABASE_URL, dan SUPABASE_SERVICE_ROLE_KEY.',
+      service: 'PQPS Digital Ecosystem V2.2 API',
+      supabaseProjectHost,
+      missingEnvVars: [],
+      checks: {
+        ...baseChecks,
+        databaseConnected: false,
+        schemaReady: false,
+      },
+      timestamp,
+    };
+  }
 }
 
 export function deepMergeWithDefaults(raw: Partial<CmsDocumentPayload>): CmsDocumentPayload {

@@ -4,9 +4,10 @@ import cookieParser from 'cookie-parser';
 import multer from 'multer';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { DEFAULT_CMS_DOCUMENT, INITIAL_GALLERY_CATEGORIES, THEME_PRESETS } from '../src/data/cmsDefaults';
+import { DEFAULT_CMS_DOCUMENT, INITIAL_GALLERY_CATEGORIES, THEME_PRESETS } from '../src/data/cmsDefaults.js';
 import {
   bootstrapAdminCredentialFromEnvIfEmpty,
+  checkSystemHealth,
   countRecentFailedLoginsInDb,
   createAdminSession,
   createAlbum,
@@ -52,7 +53,7 @@ import {
   updateVideo,
   uploadFileToSupabaseStorage,
   validateAdminSessionInDb,
-} from './supabaseStore';
+} from './supabaseStore.js';
 import {
   checkLoginRateLimit,
   clearFailedLogins,
@@ -70,7 +71,7 @@ import {
   slugify,
   verifyPassword,
   verifySignedSessionTokenFormat,
-} from './security';
+} from './security.js';
 
 const SESSION_COOKIE_NAME = 'pqps_admin_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -216,15 +217,21 @@ export function createApiApp(): express.Express {
   });
 
   // =========================================================================
-  // HEALTH CHECK
+  // HEALTH CHECK & API ROOT
   // =========================================================================
-  app.get('/api/health', (_req, res) => {
+  app.get('/api', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
-      service: 'PQPS Digital Ecosystem V2.1 API',
-      supabaseConfigured: isSupabaseConfigured(),
-      supabaseUrl: getSupabaseUrl(),
+      service: 'PQPS Digital Ecosystem V2.2 API',
+      healthEndpoint: '/api/health',
     });
+  });
+
+  app.get('/api/health', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const report = await checkSystemHealth();
+    res.status(200).json(report);
   });
 
   // =========================================================================
@@ -287,11 +294,19 @@ export function createApiApp(): express.Express {
   // ADMIN AUTHENTICATION (Password-Only, Supabase Scrypt, No Env Overwrite)
   // =========================================================================
   app.get('/api/admin/auth/status', async (req, res) => {
-    if (!isSupabaseConfigured()) {
-      res.json({
+    res.setHeader('Cache-Control', 'no-store');
+    const health = await checkSystemHealth();
+
+    if (health.status !== 'ready') {
+      res.status(200).json({
         authenticated: false,
         needsInitialSetup: false,
-        supabaseConfigured: false,
+        systemStatus: health.status,
+        statusMessage: health.message,
+        missingEnvVars: health.missingEnvVars,
+        checks: health.checks,
+        supabaseConfigured: health.status !== 'env_incomplete',
+        needsDatabaseMigration: health.status === 'schema_missing',
       });
       return;
     }
@@ -299,21 +314,27 @@ export function createApiApp(): express.Express {
     try {
       const authenticated = await isValidAdminSession(req);
       const cred = await bootstrapAdminCredentialFromEnvIfEmpty();
-      res.json({
+      res.status(200).json({
         authenticated,
         needsInitialSetup: !cred,
+        systemStatus: 'ready',
+        statusMessage: health.message,
+        missingEnvVars: [],
+        checks: health.checks,
         supabaseConfigured: true,
+        needsDatabaseMigration: false,
       });
-    } catch (err) {
-      res.status(503).json({
+    } catch {
+      res.status(200).json({
         authenticated: false,
         needsInitialSetup: false,
+        systemStatus: 'db_unreachable',
+        statusMessage:
+          'Database Supabase belum dapat diakses saat memeriksa status autentikasi admin.',
+        missingEnvVars: [],
+        checks: health.checks,
         supabaseConfigured: true,
-        needsDatabaseMigration: true,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Tabel Supabase belum siap. Jalankan supabase/setup.sql di Supabase SQL Editor.',
+        needsDatabaseMigration: false,
       });
     }
   });
@@ -1360,6 +1381,42 @@ export function createApiApp(): express.Express {
     } catch (err) {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Gagal mengimpor backup.' });
     }
+  });
+
+  // Ensure unknown /api/* routes always return structured JSON (never HTML)
+  app.use('/api', (_req, res) => {
+    res.status(404).json({
+      ok: false,
+      error: 'Endpoint API PQPS tidak ditemukan.',
+    });
+  });
+
+  // Safe JSON error handler for malformed JSON bodies, Multer limits, or unexpected API errors
+  app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (!req.path.startsWith('/api')) {
+      next(err);
+      return;
+    }
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const status =
+      typeof err === 'object' &&
+      err !== null &&
+      'status' in err &&
+      typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      ok: false,
+      error:
+        status === 400
+          ? 'Format permintaan tidak valid.'
+          : status === 413
+          ? 'Ukuran berkas melebihi batas yang diizinkan.'
+          : 'Terjadi kesalahan pada layanan API PQPS.',
+    });
   });
 
   return app;

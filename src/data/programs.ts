@@ -1,4 +1,4 @@
-import type { MediaAssetItem } from './media';
+import type { MediaAssetItem } from './media.js';
 
 export type ProgramCategory = 'quran-keilmuan' | 'masa-depan-pengembangan';
 

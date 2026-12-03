@@ -1,6 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  Database,
+  Eye,
+  EyeOff,
+  Lock,
+  RefreshCw,
+  ServerCrash,
+  ShieldCheck,
+} from 'lucide-react';
 import { useCms } from '../../context/CmsContext';
 import { BrandLogo } from '../../components/BrandLogo';
 import { usePageSeo } from '../../hooks/usePageSeo';
@@ -23,9 +34,10 @@ export function AdminLoginPage() {
     isAdmin,
     needsInitialSetup,
     authChecked,
-    backendAvailable,
-    supabaseConfigured,
-    needsDatabaseMigration,
+    systemStatus,
+    statusMessage,
+    missingEnvVars,
+    refreshAuthStatus,
     loginAdmin,
     setupInitialPassword,
   } = useCms();
@@ -34,9 +46,10 @@ export function AdminLoginPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const authReady = !authChecked || (backendAvailable && supabaseConfigured && !needsDatabaseMigration);
+  const authReady = authChecked && systemStatus === 'ready';
 
   usePageSeo({
     title: 'PQPS ADMIN — Website Management System',
@@ -51,16 +64,17 @@ export function AdminLoginPage() {
 
   const strength = getPasswordStrength(password);
 
+  async function handleRecheck() {
+    setRechecking(true);
+    setError(null);
+    await refreshAuthStatus();
+    setRechecking(false);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!authReady) {
-      setError(
-        !supabaseConfigured
-          ? 'SUPABASE_SERVICE_ROLE_KEY belum dikonfigurasi pada environment variables server.'
-          : needsDatabaseMigration
-          ? 'Tabel Supabase belum tersedia. Jalankan supabase/setup.sql di Supabase SQL Editor.'
-          : 'Backend API /api PQPS Smart CMS belum merespons.'
-      );
+      setError(statusMessage || 'Sistem backend atau database PQPS belum siap digunakan.');
       return;
     }
     setError(null);
@@ -86,6 +100,22 @@ export function AdminLoginPage() {
     navigate('/admin', { replace: true });
   }
 
+  const buttonLabel = submitting
+    ? 'Memverifikasi...'
+    : !authChecked
+    ? 'Memeriksa Status Sistem...'
+    : systemStatus === 'api_unavailable'
+    ? 'API Tidak Tersedia'
+    : systemStatus === 'env_incomplete'
+    ? 'Environment Variables Belum Lengkap'
+    : systemStatus === 'db_unreachable'
+    ? 'Database Belum Terhubung'
+    : systemStatus === 'schema_missing'
+    ? 'Schema Database Belum Tersedia'
+    : needsInitialSetup
+    ? 'Simpan Kata Sandi & Masuk Dashboard'
+    : 'Masuk Dashboard';
+
   return (
     <div className="min-h-screen bg-[#052E20] text-[#F2F7F3] flex flex-col justify-between relative overflow-hidden">
       <div
@@ -108,7 +138,7 @@ export function AdminLoginPage() {
       </div>
 
       <main className="relative flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md bg-[#071F17]/92 border border-[#126448] p-8 sm:p-10 space-y-8 shadow-2xl">
+        <div className="w-full max-w-md bg-[#071F17]/92 border border-[#126448] p-8 sm:p-10 space-y-7 shadow-2xl">
           <div className="space-y-5 text-center">
             <div className="flex justify-center">
               <BrandLogo surface="dark" compact />
@@ -123,60 +153,126 @@ export function AdminLoginPage() {
             </div>
           </div>
 
-          {authChecked && !supabaseConfigured ? (
+          {authChecked && systemStatus === 'api_unavailable' ? (
             <div
               role="status"
-              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+              className="bg-[#450A0A]/75 border border-[#F87171]/55 p-4 text-xs text-[#FEE2E2] leading-relaxed space-y-2.5"
             >
-              <p className="font-bold text-[#FFB547]">
-                Konfigurasi Supabase Belum Lengkap
+              <p className="font-bold text-[#FCA5A5] flex items-center gap-1.5">
+                <ServerCrash className="w-4 h-4 shrink-0" />
+                <span>API Tidak Tersedia</span>
               </p>
               <p>
-                Tambahkan <code className="text-[#C5F65C]">SUPABASE_SERVICE_ROLE_KEY</code>,{' '}
-                <code className="text-[#C5F65C]">PQPS_ADMIN_PASSWORD</code>, dan{' '}
-                <code className="text-[#C5F65C]">PQPS_SESSION_SECRET</code> di Environment
-                Variables Vercel serta jalankan <code className="text-[#C5F65C]">supabase/setup.sql</code>{' '}
-                pada Supabase SQL Editor untuk mengaktifkan Dashboard Admin.
+                {statusMessage ||
+                  'Endpoint API /api belum merespons. Pastikan Vercel Functions pada folder api/ terdeploy aktif bersama frontend.'}
               </p>
+              <button
+                type="button"
+                onClick={handleRecheck}
+                disabled={rechecking}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#7F1D1D] hover:bg-[#991B1B] text-[#FFFFFF] font-semibold transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rechecking ? 'animate-spin' : ''}`} />
+                <span>{rechecking ? 'Memeriksa...' : 'Cek Ulang Status'}</span>
+              </button>
             </div>
-          ) : authChecked && needsDatabaseMigration ? (
+          ) : authChecked && systemStatus === 'env_incomplete' ? (
             <div
               role="status"
-              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-2.5"
             >
-              <p className="font-bold text-[#FFB547]">
-                Skema Database Supabase Belum Dijalankan
+              <p className="font-bold text-[#FFB547] flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Environment Variables Belum Lengkap</span>
               </p>
               <p>
-                Koneksi Supabase aktif, namun tabel belum ditemukan. Jalankan file{' '}
-                <code className="text-[#C5F65C]">supabase/setup.sql</code> sekali pada Supabase SQL
-                Editor lalu muat ulang halaman ini.
+                API backend aktif, tetapi konfigurasi server belum lengkap. Tambahkan variabel
+                berikut di Vercel Project Settings lalu redeploy:
               </p>
+              {missingEnvVars.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {missingEnvVars.map((envName) => (
+                    <code
+                      key={envName}
+                      className="px-2 py-0.5 bg-[#052E20] border border-[#FFB547]/40 text-[#C5F65C] font-mono text-[11px]"
+                    >
+                      {envName}
+                    </code>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleRecheck}
+                disabled={rechecking}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#78350F] hover:bg-[#92400E] text-[#FEF3C7] font-semibold transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rechecking ? 'animate-spin' : ''}`} />
+                <span>{rechecking ? 'Memeriksa...' : 'Cek Ulang Status'}</span>
+              </button>
             </div>
-          ) : authChecked && !backendAvailable ? (
+          ) : authChecked && systemStatus === 'db_unreachable' ? (
             <div
               role="status"
-              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-1.5"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-2.5"
             >
-              <p className="font-bold text-[#FFB547]">
-                Endpoint API /api Belum Merespons
+              <p className="font-bold text-[#FFB547] flex items-center gap-1.5">
+                <Database className="w-4 h-4 shrink-0" />
+                <span>Database Belum Terhubung</span>
               </p>
               <p>
-                Pastikan Vercel Functions pada folder <code className="text-[#C5F65C]">api/</code>{' '}
-                telah terdeploy bersama aplikasi frontend.
+                {statusMessage ||
+                  'Koneksi ke database Supabase gagal. Periksa SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di environment variables server.'}
               </p>
+              <button
+                type="button"
+                onClick={handleRecheck}
+                disabled={rechecking}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#78350F] hover:bg-[#92400E] text-[#FEF3C7] font-semibold transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rechecking ? 'animate-spin' : ''}`} />
+                <span>{rechecking ? 'Memeriksa...' : 'Cek Ulang Status'}</span>
+              </button>
             </div>
-          ) : needsInitialSetup ? (
+          ) : authChecked && systemStatus === 'schema_missing' ? (
+            <div
+              role="status"
+              className="bg-[#451A03]/70 border border-[#FFB547]/55 p-4 text-xs text-[#FEF3C7] leading-relaxed space-y-2.5"
+            >
+              <p className="font-bold text-[#FFB547] flex items-center gap-1.5">
+                <Database className="w-4 h-4 shrink-0" />
+                <span>Database Schema Belum Tersedia</span>
+              </p>
+              <p>
+                Database Supabase sudah terhubung, tetapi tabel PQPS belum ditemukan. Jalankan file{' '}
+                <code className="text-[#C5F65C]">supabase/setup.sql</code> di Supabase SQL Editor
+                lalu klik Cek Ulang Status.
+              </p>
+              <button
+                type="button"
+                onClick={handleRecheck}
+                disabled={rechecking}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#78350F] hover:bg-[#92400E] text-[#FEF3C7] font-semibold transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${rechecking ? 'animate-spin' : ''}`} />
+                <span>{rechecking ? 'Memeriksa...' : 'Cek Ulang Status'}</span>
+              </button>
+            </div>
+          ) : authReady && needsInitialSetup ? (
             <div className="bg-[#08452E]/70 border border-[#C5F65C]/35 p-4 text-xs text-[#F2F7F3]/90 leading-relaxed space-y-1.5">
               <p className="font-bold text-[#C5F65C] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4" />
-                <span>Pengaturan Kata Sandi Admin Pertama Kali</span>
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Sistem Siap — Pengaturan Kata Sandi Awal</span>
               </p>
               <p>
-                Belum ada kata sandi admin yang tersimpan di Supabase. Tetapkan satu kata sandi
-                admin yang kuat (minimal 12 karakter). Kata sandi disimpan sebagai hash scrypt di
-                Supabase dan tidak pernah disimpan di browser.
+                Database Supabase siap digunakan. Tetapkan satu kata sandi admin yang kuat (minimal
+                12 karakter) untuk mulai mengelola PQPS Smart CMS.
               </p>
+            </div>
+          ) : authReady ? (
+            <div className="bg-[#08452E]/65 border border-[#00B5B9]/40 px-4 py-3 text-xs text-[#F2F7F3]/90 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#C5F65C] shrink-0" />
+              <span>Sistem siap digunakan · Koneksi API &amp; Supabase aktif.</span>
             </div>
           ) : null}
 
@@ -271,13 +367,7 @@ export function AdminLoginPage() {
               disabled={submitting || !authReady}
               className="w-full py-3.5 px-6 bg-[#C5F65C] hover:bg-[#d5fa82] text-[#052E20] text-sm font-extrabold transition-colors disabled:opacity-50"
             >
-              {submitting
-                ? 'Memverifikasi...'
-                : !authReady
-                ? 'Menunggu Konfigurasi Supabase'
-                : needsInitialSetup
-                ? 'Simpan Kata Sandi & Masuk Dashboard'
-                : 'Masuk Dashboard'}
+              {buttonLabel}
             </button>
           </form>
 

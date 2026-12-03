@@ -1,17 +1,17 @@
-import { siteConfig } from '../config/siteConfig';
-import { educationUnits } from './educationUnits';
-import { signaturePrograms } from './programs';
-import { faqItems } from './faq';
-import { contactInfo } from './contact';
-import { aboutContent, heroContent, leadershipGreeting } from './institution';
+import { siteConfig } from '../config/siteConfig.js';
+import { educationUnits } from './educationUnits.js';
+import { signaturePrograms } from './programs.js';
+import { faqItems } from './faq.js';
+import { contactInfo } from './contact.js';
+import { aboutContent, heroContent, leadershipGreeting } from './institution.js';
 import {
   childFriendlyPesantrenContent,
   futureGenerationContent,
   personalDevelopmentContent,
   rihlahSantriContent,
-} from './futureGeneration';
-import { officialBrochurePages } from './media';
-import type { CmsDocumentPayload, GalleryCategory, ThemeSettings } from '../types/cms';
+} from './futureGeneration.js';
+import { officialBrochurePages } from './media.js';
+import type { CmsDocumentPayload, GalleryCategory, ThemeSettings } from '../types/cms.js';
 
 export const THEME_PRESETS: Record<
   Exclude<ThemeSettings['preset'], 'custom'>,

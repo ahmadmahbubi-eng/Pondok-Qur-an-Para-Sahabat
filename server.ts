@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
-import { createApiApp } from './server/apiApp';
+import { createApiApp } from './server/apiApp.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -24,7 +24,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PQPS Digital Ecosystem V2.1 (Supabase) running on http://0.0.0.0:${PORT}`);
+    console.log(`PQPS Digital Ecosystem V2.2 (Supabase) running on http://0.0.0.0:${PORT}`);
   });
 }
 
