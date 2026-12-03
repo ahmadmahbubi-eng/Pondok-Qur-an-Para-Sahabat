@@ -1,198 +1,394 @@
-/**
- * PQPS SMART CMS — Modular Architecture & Domain Contracts
- * Prepared for future full-stack backend integration with real authentication,
- * role-based access control (RBAC), server-side validation, and audit logging.
- * Never exposed as a public or mock-authenticated dashboard in V1.0.
- */
+import type { NavItem } from '../config/siteConfig';
+import type { EducationUnit } from '../data/educationUnits';
+import type { SignatureProgram } from '../data/programs';
+import type { FaqItem } from '../data/faq';
+import type { BrochurePageItem } from '../data/media';
 
-export type PublicationStatus = 'draft' | 'published' | 'hidden';
+export type ThemePresetId = 'emerald-cinematic' | 'forest-green' | 'modern-white' | 'custom';
 
-export type CmsOperation =
-  | 'create'
-  | 'read'
-  | 'update'
-  | 'delete'
-  | 'draft'
-  | 'publish'
-  | 'hide'
-  | 'reorder'
-  | 'preview';
+export interface ThemeSettings {
+  preset: ThemePresetId;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  backgroundColor: string;
+  textColor: string;
+  headingColor: string;
+  buttonBgColor: string;
+  buttonTextColor: string;
+  headerBgColor: string;
+  footerBgColor: string;
+  headingFont: 'Plus Jakarta Sans' | 'Cormorant Garamond' | 'Manrope' | 'Outfit';
+  bodyFont: 'Plus Jakarta Sans' | 'Manrope' | 'DM Sans';
+  baseFontSize: number; // 14 - 18
+  headingWeight: 700 | 800;
+  borderRadius: number; // 0 - 16 px
+  sectionSpacing: 'compact' | 'normal' | 'spacious';
+  ornamentIntensity: number; // 0 - 100
+  animationsEnabled: boolean;
+  backgroundPattern: 'arches' | 'subtle' | 'none';
+}
 
-export interface BaseCmsEntity {
+export interface SiteSettings {
+  institutionName: string;
+  institutionTitleCase: string;
+  abbreviation: string;
+  officialMotto: string;
+  officialMottoLine1: string;
+  officialMottoLine2: string;
+  philosophyLine1: string;
+  philosophyLine2: string;
+  academicYear: string;
+  logoLightBgUrl: string;
+  logoDarkBgUrl: string;
+  announcementBarEnabled: boolean;
+  announcementBarText: string;
+  announcementBarCtaLabel: string;
+  announcementBarCtaTo: string;
+  footerSummary: string;
+  seoDefaultTitle: string;
+  seoDefaultDescription: string;
+}
+
+export interface HeroSettings {
+  visible: boolean;
+  eyebrowText: string;
+  titleLine1: string;
+  titleLine2: string;
+  motto: string;
+  subtitle: string;
+  description: string;
+  backgroundPhotoUrl: string;
+  backgroundVideoUrl: string;
+  overlayEnabled: boolean;
+  overlayColor: string;
+  overlayOpacity: number; // 0 - 100
+  photoPosition: 'center' | 'top' | 'bottom';
+  textAlign: 'left' | 'center';
+  primaryCtaLabel: string;
+  primaryCtaLink: string;
+  secondaryCtaLabel: string;
+  secondaryCtaLink: string;
+}
+
+export interface ProfileSettings {
+  eyebrow: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  paragraphs: string[];
+  historyEnabled: boolean;
+  historyText: string;
+  visionEnabled: boolean;
+  visionText: string;
+  missionItems: string[];
+  branchesNote: string;
+}
+
+export interface LeadershipSettings {
+  visible: boolean;
+  eyebrow: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  opening: string;
+  paragraphs: string[];
+  leaderName: string;
+  leaderRole: string;
+}
+
+export interface KemusyrifanSettings {
+  eyebrow: string;
+  headline: string;
+  summary: string;
+  pillars: { title: string; description: string }[];
+  antiBullyingCommitment: string;
+}
+
+export interface ParentCommunicationSettings {
+  eyebrow: string;
+  headline: string;
+  summary: string;
+  principles: string[];
+  privacyNote: string;
+}
+
+export interface AdmissionSettings {
+  academicYear: string;
+  statusLabel: string;
+  registrationFee: number;
+  initialFeeNormal: number;
+  earlyBirdDiscount: number;
+  earlyBirdRule: string;
+  paymentDeadline: string;
+  monthlySpp: number;
+  monthlyMeal: number;
+  laundryLabel: string;
+  monthlyTotal: number;
+  drinkingWaterBenefit: string;
+  unitScopeNote: string;
+  requirements: { id: string; group: string; label: string; note?: string; required: boolean }[];
+}
+
+export interface ContactSettings {
+  fullAddress: string;
+  district: string;
+  regency: string;
+  province: string;
+  mapsUrl: string;
+  whatsappAdmins: { id: string; label: string; displayPhone: string; waNumber: string }[];
+  facebookHandle: string;
+  facebookUrl: string;
+  instagramHandle: string;
+  instagramUrl: string;
+  youtubeHandle: string;
+  youtubeUrl: string;
+}
+
+export interface GalleryCategory {
   id: string;
-  status: PublicationStatus;
+  name: string;
+  slug: string;
   sortOrder: number;
+}
+
+export interface GalleryAlbum {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  coverMediaId?: string;
+  coverUrl?: string;
+  categoryId: string;
+  eventDate: string;
+  status: 'draft' | 'published';
+  createdAt: string;
+}
+
+export interface GalleryPhoto {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  imageUrl: string;
+  thumbnailUrl: string;
+  mediaAssetId?: string;
+  eventDate: string;
+  categoryId: string;
+  albumId?: string;
+  altText: string;
+  featured: boolean;
+  sortOrder: number;
+  parentalConsent: boolean;
+  status: 'draft' | 'published';
   createdAt: string;
   updatedAt: string;
-  updatedBy?: string;
 }
 
-export type CmsModuleKey =
-  | 'dashboard_overview'
-  | 'website_settings'
-  | 'homepage_management'
-  | 'education_management'
-  | 'admission_management'
-  | 'media_management'
-  | 'news_management'
-  | 'profile_management'
-  | 'financial_information'
-  | 'faq_management'
-  | 'testimonial_management'
-  | 'seo_management'
-  | 'user_management'
-  | 'role_permission_management'
-  | 'section_visibility_management';
-
-export interface CmsModuleDefinition {
-  key: CmsModuleKey;
-  code: string;
+export interface GalleryVideo {
+  id: string;
   title: string;
-  capabilities: CmsOperation[];
-  requiresAdminAuth: true;
+  slug: string;
+  description: string;
+  sourceType: 'mp4' | 'youtube' | 'facebook' | 'url';
+  videoUrl: string;
+  embedUrl?: string;
+  thumbnailUrl: string;
+  mediaAssetId?: string;
+  categoryId: string;
+  eventDate: string;
+  featured: boolean;
+  parentalConsent: boolean;
+  status: 'draft' | 'published';
+  createdAt: string;
+  updatedAt: string;
 }
 
-export const PQPS_CMS_MODULES: CmsModuleDefinition[] = [
-  {
-    key: 'dashboard_overview',
-    code: '01',
-    title: 'Dashboard Overview',
-    capabilities: ['read'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'website_settings',
-    code: '02',
-    title: 'Website Settings',
-    capabilities: ['read', 'update', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'homepage_management',
-    code: '03',
-    title: 'Homepage Management',
-    capabilities: ['read', 'update', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'education_management',
-    code: '04',
-    title: 'Education Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'admission_management',
-    code: '05',
-    title: 'Admission Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'media_management',
-    code: '06',
-    title: 'Media Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'news_management',
-    code: '07',
-    title: 'News Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'profile_management',
-    code: '08',
-    title: 'Profile Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'financial_information',
-    code: '09',
-    title: 'Financial Information',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'faq_management',
-    code: '10',
-    title: 'FAQ Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'testimonial_management',
-    code: '11',
-    title: 'Testimonial Management',
-    capabilities: ['create', 'read', 'update', 'delete', 'draft', 'publish', 'hide', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'seo_management',
-    code: '12',
-    title: 'SEO Management',
-    capabilities: ['read', 'update', 'preview'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'user_management',
-    code: '13',
-    title: 'User Management',
-    capabilities: ['create', 'read', 'update', 'delete'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'role_permission_management',
-    code: '14',
-    title: 'Role and Permission Management',
-    capabilities: ['create', 'read', 'update', 'delete'],
-    requiresAdminAuth: true,
-  },
-  {
-    key: 'section_visibility_management',
-    code: '15',
-    title: 'Section Visibility Management',
-    capabilities: ['read', 'update', 'hide', 'publish', 'reorder', 'preview'],
-    requiresAdminAuth: true,
-  },
-];
-
-export type EcosystemAppKey =
-  | 'pqps_smart_ppdb'
-  | 'pqps_smart_academic'
-  | 'pqps_smart_tahfizh'
-  | 'pqps_smart_finance'
-  | 'pqps_smart_attendance'
-  | 'pqps_smart_dormitory'
-  | 'pqps_smart_teacher'
-  | 'pqps_smart_parent_portal'
-  | 'pqps_smart_leadership_dashboard'
-  | 'pqps_ai_assistant'
-  | 'pqps_digital_library'
-  | 'pqps_media_center';
-
-export interface EcosystemModuleBlueprint {
-  key: EcosystemAppKey;
-  name: string;
-  routeBase: string;
-  publicEnabled: boolean;
-  phase: 'v1_foundation' | 'future_integration';
+export interface MediaAssetRecord {
+  id: string;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  mediaType: 'image' | 'video';
+  sizeBytes: number;
+  width?: number;
+  height?: number;
+  url: string;
+  altText: string;
+  title: string;
+  createdAt: string;
 }
 
-export const FUTURE_PQPS_ECOSYSTEM: EcosystemModuleBlueprint[] = [
-  { key: 'pqps_smart_ppdb', name: 'PQPS Smart PPDB', routeBase: '/ppdb', publicEnabled: true, phase: 'v1_foundation' },
-  { key: 'pqps_smart_academic', name: 'PQPS Smart Academic', routeBase: '/app/academic', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_tahfizh', name: 'PQPS Smart Tahfizh', routeBase: '/app/tahfizh', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_finance', name: 'PQPS Smart Finance', routeBase: '/app/finance', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_attendance', name: 'PQPS Smart Attendance', routeBase: '/app/attendance', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_dormitory', name: 'PQPS Smart Dormitory', routeBase: '/app/dormitory', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_teacher', name: 'PQPS Smart Teacher', routeBase: '/app/teacher', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_parent_portal', name: 'PQPS Smart Parent Portal', routeBase: '/app/parent', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_smart_leadership_dashboard', name: 'PQPS Smart Leadership Dashboard', routeBase: '/app/leadership', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_ai_assistant', name: 'PQPS AI Assistant', routeBase: '/app/assistant', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_digital_library', name: 'PQPS Digital Library', routeBase: '/app/library', publicEnabled: false, phase: 'future_integration' },
-  { key: 'pqps_media_center', name: 'PQPS Media Center', routeBase: '/media', publicEnabled: false, phase: 'future_integration' },
-];
+export interface CmsArticle {
+  id: string;
+  title: string;
+  slug: string;
+  coverUrl: string;
+  excerpt: string;
+  body: string;
+  category: string;
+  author: string;
+  publishedDate: string;
+  videoUrl?: string;
+  seoTitle: string;
+  metaDescription: string;
+  status: 'draft' | 'published';
+  updatedAt: string;
+}
+
+export interface CmsAnnouncement {
+  id: string;
+  title: string;
+  summary: string;
+  linkTo: string;
+  dateLabel: string;
+  status: 'draft' | 'published';
+  updatedAt: string;
+}
+
+export type PageSectionType =
+  | 'hero'
+  | 'rich-text'
+  | 'photo-text'
+  | 'video'
+  | 'gallery'
+  | 'timeline'
+  | 'programs'
+  | 'pricing'
+  | 'faq'
+  | 'stats'
+  | 'quote'
+  | 'announcement'
+  | 'cta'
+  | 'contact'
+  | 'maps'
+  | 'divider';
+
+export interface CustomPageSection {
+  id: string;
+  type: PageSectionType;
+  visible: boolean;
+  background: 'soft-white' | 'white' | 'emerald' | 'deep-forest';
+  layout: 'default' | 'split' | 'centered';
+  title: string;
+  subtitle: string;
+  body: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  ctaLabel?: string;
+  ctaLink?: string;
+  quoteAuthor?: string;
+  sortOrder: number;
+}
+
+export interface CmsCustomPage {
+  id: string;
+  title: string;
+  slug: string;
+  seoTitle: string;
+  metaDescription: string;
+  status: 'draft' | 'published';
+  sections: CustomPageSection[];
+  updatedAt: string;
+}
+
+export interface HomeSectionOrderItem {
+  id:
+    | 'hero'
+    | 'about-pillars'
+    | 'education-units'
+    | 'six-year-journey'
+    | 'programs-beyond'
+    | 'future-generation'
+    | 'holistic-growth'
+    | 'leadership-facilities'
+    | 'fees-requirements'
+    | 'faq-cta';
+  label: string;
+  visible: boolean;
+}
+
+export interface CmsDocumentPayload {
+  site: SiteSettings;
+  theme: ThemeSettings;
+  hero: HeroSettings;
+  profile: ProfileSettings;
+  leadership: LeadershipSettings;
+  kemusyrifan: KemusyrifanSettings;
+  parentCommunication: ParentCommunicationSettings;
+  childFriendly: {
+    eyebrow: string;
+    headline: string;
+    leadQuote: string;
+    introParagraphs: string[];
+    certificationNote: string;
+    pillars: {
+      number: string;
+      title: string;
+      description: string;
+      tag: string;
+      linkTo?: string;
+    }[];
+  };
+  futureGeneration: {
+    eyebrow: string;
+    headlineLine1: string;
+    headlineLine2: string;
+    subheadline: string;
+    paragraphs: string[];
+    roboticsTitle: string;
+    roboticsNarrative: string;
+    roboticsObjectives: string[];
+    steamTitle: string;
+    steamNarrative: string;
+    personalDevEyebrow: string;
+    personalDevHeadline: string;
+    personalDevParagraphs: string[];
+    personalDevQuote: string;
+    personalDevFocusAreas: string[];
+    rihlahEyebrow: string;
+    rihlahHeadline: string;
+    rihlahFrequency: string;
+    rihlahLabel: string;
+    rihlahParagraphs: string[];
+    rihlahObjectives: string[];
+    rihlahQuote: string;
+  };
+  navigation: NavItem[];
+  footerNavigation: { label: string; to: string; enabled: boolean }[];
+  educationUnits: EducationUnit[];
+  programs: SignatureProgram[];
+  admission: AdmissionSettings;
+  faqs: FaqItem[];
+  contacts: ContactSettings;
+  brochures: BrochurePageItem[];
+  announcements: CmsAnnouncement[];
+  homeSectionOrder: HomeSectionOrderItem[];
+  customPages: CmsCustomPage[];
+  homeCustomSections: CustomPageSection[];
+  updatedAt: string;
+}
+
+export interface CmsPublicBundle {
+  cms: CmsDocumentPayload;
+  galleryCategories: GalleryCategory[];
+  galleryAlbums: GalleryAlbum[];
+  photos: GalleryPhoto[];
+  videos: GalleryVideo[];
+  articles: CmsArticle[];
+  isDraftPreview?: boolean;
+}
+
+export interface CmsRevisionSummary {
+  id: number;
+  label: string;
+  status: 'draft' | 'published';
+  createdAt: string;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  action: string;
+  target: string;
+  detail: string;
+  ipAddress: string;
+  createdAt: string;
+}

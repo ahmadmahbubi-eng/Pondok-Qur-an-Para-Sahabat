@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { signaturePrograms } from '../../data/programs';
 import { beyondClassroomContent } from '../../data/institution';
+import { useCms } from '../../context/CmsContext';
 
 export function ProgramsAndBeyondSection() {
-  const activePrograms = signaturePrograms
+  const { cms } = useCms();
+  const activePrograms = cms.programs
     .filter((p) => p.published)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 

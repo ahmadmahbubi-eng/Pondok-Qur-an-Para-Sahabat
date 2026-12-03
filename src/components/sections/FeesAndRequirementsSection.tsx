@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, MessageCircle, Printer, RotateCcw } from 'lucide-react';
-import {
-  admissionRequirements,
-  formatRupiah,
-  officialBrochureFees,
-} from '../../data/fees';
+import { admissionRequirements, formatRupiah } from '../../data/fees';
 import { buildWhatsAppLink } from '../../data/contact';
+import { useCms } from '../../context/CmsContext';
 
 interface FeesAndRequirementsSectionProps {
   compactCta?: boolean;
@@ -15,7 +12,13 @@ interface FeesAndRequirementsSectionProps {
 export function FeesAndRequirementsSection({
   compactCta = false,
 }: FeesAndRequirementsSectionProps) {
+  const { cms } = useCms();
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+
+  const initialFeeAfterDiscount = Math.max(
+    0,
+    cms.admission.initialFeeNormal - cms.admission.earlyBirdDiscount
+  );
 
   const toggleRequirement = (id: string) => {
     setCheckedIds((prev) =>
@@ -50,7 +53,7 @@ export function FeesAndRequirementsSection({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-10 border-b border-[#F2F7F3]/14 items-end">
             <div className="lg:col-span-8 space-y-3">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#C5F65C]">
-                Transparansi Biaya · {officialBrochureFees.sourceLabel}
+                Transparansi Biaya · Brosur Resmi TP {cms.admission.academicYear}
               </p>
               <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#FFFFFF] leading-[1.12]">
                 Informasi Biaya Pendidikan yang Jelas dan Transparan.
@@ -61,7 +64,7 @@ export function FeesAndRequirementsSection({
                 Biaya Pendaftaran
               </p>
               <p className="text-4xl font-extrabold text-[#C5F65C] tabular-nums mt-1">
-                {formatRupiah(officialBrochureFees.registrationFee)}
+                {formatRupiah(cms.admission.registrationFee)}
               </p>
             </div>
           </div>
@@ -76,13 +79,13 @@ export function FeesAndRequirementsSection({
                       Biaya Awal Santri Baru
                     </p>
                     <p className="mt-2 text-4xl sm:text-5xl font-extrabold text-[#FFFFFF] tabular-nums tracking-tight">
-                      {formatRupiah(officialBrochureFees.initialFee)}
+                      {formatRupiah(cms.admission.initialFeeNormal)}
                     </p>
                   </div>
                   <div className="text-left sm:text-right">
                     <p className="text-xs text-[#F2F7F3]/65">Biaya Pendaftaran</p>
                     <p className="text-2xl font-extrabold text-[#C5F65C] tabular-nums">
-                      {formatRupiah(officialBrochureFees.registrationFee)}
+                      {formatRupiah(cms.admission.registrationFee)}
                     </p>
                   </div>
                 </div>
@@ -91,10 +94,10 @@ export function FeesAndRequirementsSection({
                 <div className="bg-[#08452E] border border-[#C5F65C]/40 p-6 space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-[#FFFFFF]">
-                      {officialBrochureFees.earlyDiscountCondition}
+                      {cms.admission.earlyBirdRule}
                     </p>
                     <p className="text-sm font-extrabold text-[#FFB547] tabular-nums">
-                      − {formatRupiah(officialBrochureFees.earlyDiscountAmount)}
+                      − {formatRupiah(cms.admission.earlyBirdDiscount)}
                     </p>
                   </div>
                   <div className="pt-4 border-t border-[#F2F7F3]/14 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
@@ -102,7 +105,7 @@ export function FeesAndRequirementsSection({
                       Biaya Awal Setelah Potongan
                     </span>
                     <span className="text-3xl sm:text-4xl font-extrabold text-[#C5F65C] tabular-nums">
-                      {formatRupiah(officialBrochureFees.initialFeeAfterDiscount)}
+                      {formatRupiah(initialFeeAfterDiscount)}
                     </span>
                   </div>
                 </div>
@@ -113,7 +116,7 @@ export function FeesAndRequirementsSection({
                       Batas Akhir Pelunasan
                     </dt>
                     <dd className="mt-1 font-bold text-[#FFFFFF]">
-                      {officialBrochureFees.finalSettlementDeadline}
+                      {cms.admission.paymentDeadline}
                     </dd>
                   </div>
                   <div className="border-t border-[#F2F7F3]/12 pt-4">
@@ -121,7 +124,7 @@ export function FeesAndRequirementsSection({
                       Keunggulan Tambahan
                     </dt>
                     <dd className="mt-1 font-bold text-[#C5F65C]">
-                      {officialBrochureFees.additionalBenefit}
+                      {cms.admission.drinkingWaterBenefit}
                     </dd>
                   </div>
                 </dl>
@@ -141,7 +144,7 @@ export function FeesAndRequirementsSection({
                     Rincian Biaya Bulanan
                   </p>
                   <p className="mt-2 text-4xl font-extrabold text-[#052E20] tabular-nums tracking-tight">
-                    {formatRupiah(officialBrochureFees.monthlyTotalWithoutLaundry)}
+                    {formatRupiah(cms.admission.monthlyTotal)}
                     <span className="text-sm font-medium text-[#171717]/60"> / bulan</span>
                   </p>
                 </div>
@@ -150,31 +153,31 @@ export function FeesAndRequirementsSection({
                   <div className="py-4 flex items-center justify-between gap-4">
                     <dt className="text-[#171717]/75 font-medium">SPP Bulanan</dt>
                     <dd className="font-bold text-[#052E20] tabular-nums">
-                      {formatRupiah(officialBrochureFees.monthlySpp)}
+                      {formatRupiah(cms.admission.monthlySpp)}
                     </dd>
                   </div>
                   <div className="py-4 flex items-center justify-between gap-4">
                     <dt className="text-[#171717]/75 font-medium">Biaya Makan</dt>
                     <dd className="font-bold text-[#052E20] tabular-nums">
-                      {formatRupiah(officialBrochureFees.monthlyMeals)}
+                      {formatRupiah(cms.admission.monthlyMeal)}
                     </dd>
                   </div>
                   <div className="py-4 flex items-center justify-between gap-4">
                     <dt className="text-[#171717]/75 font-medium">Laundry</dt>
                     <dd className="font-semibold text-[#126448]">
-                      {officialBrochureFees.monthlyLaundryLabel}
+                      {cms.admission.laundryLabel}
                     </dd>
                   </div>
                   <div className="py-4 flex items-center justify-between gap-4">
                     <dt className="font-bold text-[#052E20]">Total Biaya Bulanan</dt>
                     <dd className="text-2xl font-extrabold text-[#08452E] tabular-nums">
-                      {formatRupiah(officialBrochureFees.monthlyTotalWithoutLaundry)}
+                      {formatRupiah(cms.admission.monthlyTotal)}
                     </dd>
                   </div>
                 </dl>
 
                 <p className="text-sm text-[#08452E] font-bold">
-                  {officialBrochureFees.additionalBenefit}
+                  {cms.admission.drinkingWaterBenefit}
                 </p>
               </div>
 
@@ -189,7 +192,7 @@ export function FeesAndRequirementsSection({
                   <a
                     href={buildWhatsAppLink(
                       0,
-                      'Assalamu’alaikum, saya ingin mengonfirmasi rincian biaya pendidikan Pondok Qur’an Para Sahabat Tahun Pelajaran 2027/2028 sesuai jenjang pendidikan yang dituju.'
+                      `Assalamu’alaikum, saya ingin mengonfirmasi rincian biaya pendidikan Pondok Qur’an Para Sahabat Tahun Pelajaran ${cms.admission.academicYear} sesuai jenjang pendidikan yang dituju.`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -206,7 +209,7 @@ export function FeesAndRequirementsSection({
           {/* Mandatory Unit Scope Transparency Notice */}
           <div className="mt-7 p-5 sm:p-6 bg-[#071F17]/75 border border-[#F2F7F3]/14 text-xs sm:text-sm text-[#F2F7F3]/80 leading-relaxed">
             <span className="font-bold text-[#C5F65C]">Catatan Cakupan Unit: </span>
-            {officialBrochureFees.unitScopeNotice}
+            {cms.admission.unitScopeNote}
           </div>
         </div>
       </section>

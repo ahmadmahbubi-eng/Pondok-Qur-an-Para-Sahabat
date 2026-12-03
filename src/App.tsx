@@ -1,6 +1,7 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { CmsProvider, useCms } from './context/CmsContext';
 import { Layout } from './components/Layout';
 import { HomePage } from './pages/HomePage';
 import { AboutPage } from './pages/AboutPage';
@@ -14,13 +15,17 @@ import { DigitalBrochurePage } from './pages/DigitalBrochurePage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { ChildFriendlyPesantrenPage } from './pages/ChildFriendlyPesantrenPage';
-import { siteConfig } from './config/siteConfig';
+import { GalleryDetailPage, GalleryPage } from './pages/GalleryPage';
+import { CustomPageView, NewsDetailPage, NewsIndexPage } from './pages/NewsAndCustomPages';
+import { AdminLoginPage } from './pages/admin/AdminLoginPage';
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 
 function NotFoundPage() {
+  const { cms } = useCms();
   return (
     <section className="max-w-2xl mx-auto px-4 py-24 text-center space-y-5">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#00B5B9]">
-        {siteConfig.institutionTitleCase} ({siteConfig.abbreviation})
+        {cms.site.institutionTitleCase} ({cms.site.abbreviation})
       </p>
       <h1 className="text-4xl sm:text-5xl font-extrabold text-[#052E20]">
         Halaman Tidak Ditemukan
@@ -40,10 +45,39 @@ function NotFoundPage() {
           to="/ppdb"
           className="px-6 py-3 border border-[#052E20]/25 text-[#052E20] text-sm font-semibold"
         >
-          Informasi PPDB {siteConfig.academicYear}
+          Informasi PPDB {cms.site.academicYear}
         </Link>
       </div>
     </section>
+  );
+}
+
+function PublicRoutes() {
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/tentang" element={<AboutPage />} />
+        <Route path="/pesantren-ramah-anak" element={<ChildFriendlyPesantrenPage />} />
+        <Route path="/pendidikan" element={<EducationIndexPage />} />
+        <Route path="/pendidikan/:slug" element={<EducationUnitDetailPage />} />
+        <Route path="/program" element={<ProgramsIndexPage />} />
+        <Route path="/program/:slug" element={<ProgramDetailPage />} />
+        <Route path="/kehidupan-santri" element={<StudentLifePage />} />
+        <Route path="/galeri" element={<GalleryPage mode="all" />} />
+        <Route path="/galeri/foto" element={<GalleryPage mode="photo" />} />
+        <Route path="/galeri/video" element={<GalleryPage mode="video" />} />
+        <Route path="/galeri/:slug" element={<GalleryDetailPage />} />
+        <Route path="/berita" element={<NewsIndexPage />} />
+        <Route path="/berita/:slug" element={<NewsDetailPage />} />
+        <Route path="/halaman/:slug" element={<CustomPageView />} />
+        <Route path="/ppdb" element={<PpdbPage />} />
+        <Route path="/brosur" element={<DigitalBrochurePage />} />
+        <Route path="/hubungi-kami" element={<ContactPage />} />
+        <Route path="/kebijakan-privasi" element={<PrivacyPolicyPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Layout>
   );
 }
 
@@ -51,25 +85,15 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
-        <BrowserRouter>
-          <Layout>
+        <CmsProvider>
+          <BrowserRouter>
             <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/tentang" element={<AboutPage />} />
-              <Route path="/pesantren-ramah-anak" element={<ChildFriendlyPesantrenPage />} />
-              <Route path="/pendidikan" element={<EducationIndexPage />} />
-              <Route path="/pendidikan/:slug" element={<EducationUnitDetailPage />} />
-              <Route path="/program" element={<ProgramsIndexPage />} />
-              <Route path="/program/:slug" element={<ProgramDetailPage />} />
-              <Route path="/kehidupan-santri" element={<StudentLifePage />} />
-              <Route path="/ppdb" element={<PpdbPage />} />
-              <Route path="/brosur" element={<DigitalBrochurePage />} />
-              <Route path="/hubungi-kami" element={<ContactPage />} />
-              <Route path="/kebijakan-privasi" element={<PrivacyPolicyPage />} />
-              <Route path="*" element={<NotFoundPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin/*" element={<AdminDashboardPage />} />
+              <Route path="/*" element={<PublicRoutes />} />
             </Routes>
-          </Layout>
-        </BrowserRouter>
+          </BrowserRouter>
+        </CmsProvider>
       </MotionConfig>
     </ErrorBoundary>
   );

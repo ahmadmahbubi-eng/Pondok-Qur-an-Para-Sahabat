@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bot, Check, ExternalLink, MessageCircle } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { PageBanner } from '../components/PageBanner';
-import { getProgramBySlug, signaturePrograms } from '../data/programs';
 import {
   futureGenerationContent,
   personalDevelopmentContent,
@@ -11,10 +10,12 @@ import {
 } from '../data/futureGeneration';
 import { verifiedMediaAssets } from '../data/media';
 import { buildWhatsAppLink, contactInfo } from '../data/contact';
+import { useCms } from '../context/CmsContext';
 
 export function ProgramDetailPage() {
   const { slug = '' } = useParams();
-  const program = getProgramBySlug(slug);
+  const { cms } = useCms();
+  const program = cms.programs.find((p) => p.slug === slug);
   const [activeSteamIndex, setActiveSteamIndex] = useState(0);
 
   usePageSeo({
@@ -39,7 +40,7 @@ export function ProgramDetailPage() {
     );
   }
 
-  const otherPrograms = signaturePrograms
+  const otherPrograms = cms.programs
     .filter((p) => p.published && p.slug !== program.slug)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 

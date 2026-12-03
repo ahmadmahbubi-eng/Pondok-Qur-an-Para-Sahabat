@@ -2,14 +2,15 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, MapPin, MessageCircle } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { PageBanner } from '../components/PageBanner';
-import { educationUnits, getEducationUnitBySlug } from '../data/educationUnits';
 import { formatRupiah, officialBrochureFees } from '../data/fees';
 import { buildWhatsAppLink, contactInfo } from '../data/contact';
 import { SixYearJourneySection } from '../components/sections/SixYearJourneySection';
+import { useCms } from '../context/CmsContext';
 
 export function EducationUnitDetailPage() {
   const { slug = '' } = useParams();
-  const unit = getEducationUnitBySlug(slug);
+  const { cms } = useCms();
+  const unit = cms.educationUnits.find((u) => u.slug === slug);
 
   usePageSeo({
     title: unit ? `${unit.name} — Unit Pendidikan PQPS` : 'Unit Pendidikan Tidak Ditemukan',
@@ -42,13 +43,13 @@ export function EducationUnitDetailPage() {
     );
   }
 
-  const assignedAdmin = contactInfo.whatsappAdmins[unit.adminContactIndex];
+  const assignedAdmin = contactInfo.whatsappAdmins[unit.adminContactIndex] || contactInfo.whatsappAdmins[0];
   const unitWaLink = buildWhatsAppLink(
     unit.adminContactIndex,
-    `Assalamu’alaikum, saya ingin mendapatkan informasi lengkap pendaftaran unit ${unit.name} Pondok Qur’an Para Sahabat Tahun Pelajaran 2027/2028.`
+    `Assalamu’alaikum, saya ingin mendapatkan informasi lengkap pendaftaran unit ${unit.name} Pondok Qur’an Para Sahabat Tahun Pelajaran ${cms.site.academicYear}.`
   );
 
-  const otherUnits = educationUnits.filter((u) => u.published && u.slug !== unit.slug);
+  const otherUnits = cms.educationUnits.filter((u) => u.published && u.slug !== unit.slug);
 
   return (
     <>

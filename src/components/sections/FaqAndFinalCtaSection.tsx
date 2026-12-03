@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { faqItems, type FaqItem } from '../../data/faq';
+import { type FaqItem } from '../../data/faq';
 import { finalCtaContent } from '../../data/institution';
 import { siteConfig } from '../../config/siteConfig';
+import { useCms } from '../../context/CmsContext';
 import { buildWhatsAppLink } from '../../data/contact';
 import { GeometricCornerOrnament } from '../GeometricCornerOrnament';
 
@@ -19,6 +20,8 @@ const FAQ_CATEGORIES: { key: FilterCategory; label: string }[] = [
 ];
 
 export function FaqAndFinalCtaSection() {
+  const { cms } = useCms();
+  const faqItems = cms.faqs;
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('semua');
   const [openFaqId, setOpenFaqId] = useState<string | null>(faqItems[0]?.id ?? null);
 

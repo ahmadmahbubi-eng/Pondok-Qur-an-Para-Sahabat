@@ -2,22 +2,23 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { siteConfig, type NavItem } from '../config/siteConfig';
+import { type NavItem } from '../config/siteConfig';
+import { useCms } from '../context/CmsContext';
 import { BrandLogo } from './BrandLogo';
 import { buildWhatsAppLink } from '../data/contact';
 
 export function Header() {
   const location = useLocation();
-  const [showAnnouncement, setShowAnnouncement] = useState<boolean>(
-    siteConfig.announcementBar.enabled
-  );
+  const { cms } = useCms();
+  const [dismissedAnnouncement, setDismissedAnnouncement] = useState(false);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpandedId, setMobileExpandedId] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
 
-  const visibleNavItems: NavItem[] = siteConfig.navigation.filter((item) => item.enabled);
+  const showAnnouncement = cms.site.announcementBarEnabled && !dismissedAnnouncement;
+  const visibleNavItems: NavItem[] = cms.navigation.filter((item) => item.enabled);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -59,26 +60,29 @@ export function Header() {
     <div ref={headerRef} className="sticky top-0 z-40 no-print">
       {/* Announcement Bar — Deep Forest with Electric Lime CTA */}
       {showAnnouncement && (
-        <div className="bg-[#052E20] text-[#F2F7F3] border-b border-[#126448]/60">
+        <div
+          className="text-[#F2F7F3] border-b border-[#126448]/60"
+          style={{ backgroundColor: 'var(--pqps-deep-forest, #052E20)' }}
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4 text-xs sm:text-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
               <span className="font-medium tracking-wide text-[#F2F7F3]">
-                {siteConfig.announcementBar.text}
+                {cms.site.announcementBarText}
               </span>
               <span aria-hidden="true" className="hidden sm:inline text-[#00B5B9]">
                 ·
               </span>
               <Link
-                to={siteConfig.announcementBar.ctaTo}
+                to={cms.site.announcementBarCtaTo}
                 className="inline-flex items-center gap-1 font-semibold text-[#C5F65C] hover:text-[#FFFFFF] transition-colors whitespace-nowrap shrink-0 underline underline-offset-4 decoration-[#C5F65C]/60"
               >
-                <span>{siteConfig.announcementBar.ctaLabel}</span>
+                <span>{cms.site.announcementBarCtaLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
             <button
               type="button"
-              onClick={() => setShowAnnouncement(false)}
+              onClick={() => setDismissedAnnouncement(true)}
               aria-label="Tutup pengumuman"
               className="p-1 text-[#F2F7F3]/70 hover:text-[#C5F65C] transition-colors shrink-0"
             >
@@ -90,10 +94,11 @@ export function Header() {
 
       {/* Main Sticky Header — Clean 3-Zone Top Bar Contract */}
       <header
+        style={{ backgroundColor: 'var(--pqps-header-bg, #FFFFFF)' }}
         className={`transition-all duration-200 border-b ${
           scrolled
-            ? 'bg-[#FFFFFF]/98 backdrop-blur-md border-[#052E20]/12 shadow-[0_4px_20px_rgba(5,46,32,0.08)]'
-            : 'bg-[#FFFFFF] border-[#052E20]/10'
+            ? 'backdrop-blur-md border-[#052E20]/12 shadow-[0_4px_20px_rgba(5,46,32,0.08)]'
+            : 'border-[#052E20]/10'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 lg:h-[74px] flex items-center justify-between gap-8">
@@ -101,7 +106,7 @@ export function Header() {
           <Link
             to="/"
             className="focus-visible:outline-[#00B5B9] shrink-0"
-            aria-label={`${siteConfig.institutionTitleCase} — Beranda`}
+            aria-label={`${cms.site.institutionTitleCase} — Beranda`}
           >
             <BrandLogo surface="light" compact />
           </Link>
@@ -205,13 +210,13 @@ export function Header() {
                 <div className="col-span-4 pr-6 border-r border-[#052E20]/10 flex flex-col justify-between">
                   <div>
                     <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#00B5B9] mb-2">
-                      {siteConfig.abbreviation} · {siteConfig.academicYear}
+                      {cms.site.abbreviation} · {cms.site.academicYear}
                     </p>
                     <h3 className="text-2xl font-bold text-[#052E20] mb-2">
                       {activeMegaItem.label}
                     </h3>
                     <p className="font-quote italic text-base text-[#08452E]/80 leading-relaxed">
-                      “{siteConfig.officialMotto}”
+                      “{cms.site.officialMotto}”
                     </p>
                   </div>
                   {activeMegaItem.to && (
@@ -344,7 +349,7 @@ export function Header() {
 
               <div className="p-5 border-t border-[#052E20]/12 bg-[#FFFFFF] space-y-3">
                 <p className="font-quote italic text-base text-[#08452E]">
-                  “{siteConfig.officialMotto}”
+                  “{cms.site.officialMotto}”
                 </p>
                 <Link
                   to="/ppdb"

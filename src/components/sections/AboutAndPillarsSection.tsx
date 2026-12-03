@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
 import { siteConfig } from '../../config/siteConfig';
+import { useCms } from '../../context/CmsContext';
 import { aboutContent } from '../../data/institution';
 import { categorizedAdvantages } from '../../data/futureGeneration';
 
 export function AboutAndPillarsSection() {
+  const { cms } = useCms();
   const [aboutImgFailed, setAboutImgFailed] = useState(false);
   const hasCampusPhoto =
     Boolean(siteConfig.brandingAssets.aboutCampusPhotoUrl) && !aboutImgFailed;
@@ -27,15 +29,15 @@ export function AboutAndPillarsSection() {
             >
               <div className="space-y-5">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#126448]">
-                  {aboutContent.eyebrow}
+                  {cms.profile.eyebrow}
                 </p>
                 <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#052E20] leading-[1.12]">
-                  {aboutContent.headlineLine1}
-                  <span className="block text-[#126448] mt-1">{aboutContent.headlineLine2}</span>
+                  {cms.profile.headlineLine1}
+                  <span className="block text-[#126448] mt-1">{cms.profile.headlineLine2}</span>
                 </h2>
 
                 <div className="space-y-4 text-[15px] sm:text-base text-[#171717]/80 leading-[1.8] max-w-2xl pt-2">
-                  {aboutContent.paragraphs.map((paragraph, index) => (
+                  {cms.profile.paragraphs.map((paragraph, index) => (
                     <p key={index}>{paragraph}</p>
                   ))}
                 </div>

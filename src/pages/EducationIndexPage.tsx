@@ -2,17 +2,19 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { PageBanner } from '../components/PageBanner';
-import { educationUnits } from '../data/educationUnits';
 import { SixYearJourneySection } from '../components/sections/SixYearJourneySection';
+import { useCms } from '../context/CmsContext';
 
 export function EducationIndexPage() {
+  const { cms } = useCms();
+
   usePageSeo({
     title: 'Unit Pendidikan — SD Asrama, SD Nonasrama, SMP & SMA Asrama',
     description:
       'Informasi lengkap jenjang pendidikan Pondok Qur’an Para Sahabat (PQPS): SD Asrama, SD Nonasrama, SMP, dan SMA Asrama di Muara Tembesi, Batang Hari, Jambi.',
   });
 
-  const publishedUnits = educationUnits
+  const publishedUnits = cms.educationUnits
     .filter((u) => u.published)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 

@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { educationUnits } from '../../data/educationUnits';
+import { useCms } from '../../context/CmsContext';
 
 export function EducationUnitsSection() {
-  const publishedUnits = educationUnits
+  const { cms } = useCms();
+  const publishedUnits = cms.educationUnits
     .filter((unit) => unit.published)
     .sort((a, b) => a.sortOrder - b.sortOrder);
 

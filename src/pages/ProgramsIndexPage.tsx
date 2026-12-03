@@ -3,18 +3,20 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { usePageSeo } from '../hooks/usePageSeo';
 import { PageBanner } from '../components/PageBanner';
-import { signaturePrograms, type ProgramCategory } from '../data/programs';
+import type { ProgramCategory } from '../data/programs';
+import { useCms } from '../context/CmsContext';
 
 type ProgramFilter = 'semua' | ProgramCategory;
 
-const FILTER_TABS: { key: ProgramFilter; label: string }[] = [
-  { key: 'semua', label: 'Semua Program (9)' },
-  { key: 'quran-keilmuan', label: 'Al-Qur’an & Keilmuan' },
-  { key: 'masa-depan-pengembangan', label: 'Masa Depan & Pengembangan Diri' },
-];
-
 export function ProgramsIndexPage() {
+  const { cms } = useCms();
   const [selectedFilter, setSelectedFilter] = useState<ProgramFilter>('semua');
+
+  const FILTER_TABS: { key: ProgramFilter; label: string }[] = [
+    { key: 'semua', label: `Semua Program (${cms.programs.filter((p) => p.published).length})` },
+    { key: 'quran-keilmuan', label: 'Al-Qur’an & Keilmuan' },
+    { key: 'masa-depan-pengembangan', label: 'Masa Depan & Pengembangan Diri' },
+  ];
 
   usePageSeo({
     title: 'Program Unggulan — Al-Qur’an, Robotik & STEAM, Pengembangan Diri, dan Rihlah Santri',
@@ -22,7 +24,7 @@ export function ProgramsIndexPage() {
       'Sembilan program unggulan Pondok Qur’an Para Sahabat (PQPS): Tahsin, Tahfizhul Qur’an, Bahasa Arab, Adab dan Akhlak, Kitab Kuning, Kemandirian, Robotik dan STEAM, Pengembangan Diri Santri, serta Rihlah Santri.',
   });
 
-  const activePrograms = signaturePrograms
+  const activePrograms = cms.programs
     .filter((p) => p.published)
     .filter((p) => selectedFilter === 'semua' || p.category === selectedFilter)
     .sort((a, b) => a.sortOrder - b.sortOrder);
